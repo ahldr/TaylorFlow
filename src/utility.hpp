@@ -1,13 +1,17 @@
 #ifndef UTILITY_H_
 #define UTILITY_H_
 
-#include "Interval.hpp"
-#include "Polynomial.hpp"
+#include <taylorflow/Interval.hpp>
+#include <taylorflow/Polynomial.hpp>
 
 #define EPSILON 0.0001
+
+namespace taylorflow {
 
 bool deq(double a, double b);
 bool ieq(const Interval &a, const Interval &b);
 bool peq(const Polynomial &a, const Polynomial &b);
+
+} // namespace taylorflow
 
 #endif // UTILITY_H_

@@ -1,6 +1,6 @@
-#include "Polynomial.hpp"
-#include "Interval.hpp"
 #include "utility.hpp"
+#include <taylorflow/Interval.hpp>
+#include <taylorflow/Polynomial.hpp>
 #include <algorithm>
 #include <cstdio>
 #include <iostream>
@@ -8,6 +8,8 @@
 #include <string>
 #include <utility>
 using namespace std;
+
+namespace taylorflow {
 
 Interval Polynomial::evaluate(double point) const {
   Interval acc(0.0, 0.0);
@@ -157,3 +159,5 @@ Polynomial Polynomial::truncate(const size_t degree) const {
   result.truncate_inplace(degree + 1);
   return result;
 }
+
+} // namespace taylorflow

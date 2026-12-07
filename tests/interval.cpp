@@ -1,6 +1,9 @@
-#include "../src/Interval.hpp"
-#include "../src/utility.hpp"
+#include "utility.hpp"
 #include <catch2/catch_test_macros.hpp>
+#include <taylorflow/Interval.hpp>
+
+using namespace std;
+using namespace taylorflow;
 
 TEST_CASE("Test interval multiplication", "[interval]") {
   Interval i1(make_pair(-7.0, 33.0));

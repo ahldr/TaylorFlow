@@ -10,17 +10,29 @@ file(GLOB sources src/*.cpp)
 # add_library(TaylorFlow SHARED ${sources})
 
 add_library(TaylorFlow ${sources})
+add_library(TaylorFlow::TaylorFlow ALIAS TaylorFlow)
 
 set_target_properties(TaylorFlow PROPERTIES VERSION ${PROJECT_VERSION})
 
-target_include_directories(TaylorFlow PRIVATE ./src)
-
 include(GNUInstallDirs)
+
+target_include_directories(
+  TaylorFlow PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+                    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
 install(
   TARGETS TaylorFlow
-  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-  PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+  EXPORT TaylorFlowTargets
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+install(
+  EXPORT TaylorFlowTargets
+  FILE TaylorFlowConfig.cmake
+  NAMESPACE TaylorFlow::
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/TaylorFlow)
 
 set(CMAKE_CXX_STANDARD 20)
 set_property(TARGET TaylorFlow PROPERTY CXX_STANDARD 20)
@@ -40,7 +52,7 @@ file(GLOB test_sources tests/*.cpp)
 add_executable(tests ${test_sources})
 target_include_directories(tests PRIVATE ./src /opt/homebrew/include)
 target_link_libraries(tests PRIVATE Catch2::Catch2WithMain)
-target_link_libraries(tests PRIVATE TaylorFlow)
+target_link_libraries(tests PRIVATE TaylorFlow::TaylorFlow)
 
 include(CTest)
 include(Catch)

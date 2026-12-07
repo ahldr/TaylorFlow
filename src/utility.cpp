@@ -1,6 +1,10 @@
 #include "utility.hpp"
-#include "Interval.hpp"
-#include "Polynomial.hpp"
+#include <cmath>
+#include <taylorflow/Interval.hpp>
+#include <taylorflow/Polynomial.hpp>
+
+namespace taylorflow {
+
 bool deq(double a, double b) { return std::abs(a - b) < EPSILON; }
 
 bool ieq(const Interval &a, const Interval &b) {
@@ -18,3 +22,5 @@ bool peq(const Polynomial &a, const Polynomial &b) {
   }
   return true;
 }
+
+} // namespace taylorflow

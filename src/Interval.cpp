@@ -1,9 +1,11 @@
-#include "Interval.hpp"
+#include <taylorflow/Interval.hpp>
 #include <algorithm>
 #include <stdio.h>
 using namespace std;
 
 #define MULT_IDENTITY_INTERVAL Interval(1.0)
+
+namespace taylorflow {
 
 void Interval::print() const { printf("%s", str().c_str()); }
 string Interval::str() const {
@@ -78,3 +80,5 @@ Interval Interval::pow(Interval interval, int i) {
 Interval Interval::flip() const {
   return Interval(m_upper_bound, m_lower_bound);
 }
+
+} // namespace taylorflow

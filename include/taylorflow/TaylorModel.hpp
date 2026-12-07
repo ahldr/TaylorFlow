@@ -1,10 +1,12 @@
-#ifndef TAYLORMODEL_H_
-#define TAYLORMODEL_H_
+#ifndef TAYLORFLOW_TAYLORMODEL_H_
+#define TAYLORFLOW_TAYLORMODEL_H_
 
 #include "Interval.hpp"
 #include "Polynomial.hpp"
 #include <algorithm>
-using namespace std;
+#include <cstdio>
+
+namespace taylorflow {
 
 class Model {
 public:
@@ -27,4 +29,6 @@ private:
   Interval m_error;
 };
 
-#endif // TAYLORMODEL_H_
+} // namespace taylorflow
+
+#endif // TAYLORFLOW_TAYLORMODEL_H_

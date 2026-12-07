@@ -1,7 +1,10 @@
-#include "../src/Polynomial.hpp"
-#include "../src/utility.hpp"
+#include "utility.hpp"
 #include <catch2/catch_test_macros.hpp>
+#include <taylorflow/Polynomial.hpp>
 #include <utility>
+
+using namespace std;
+using namespace taylorflow;
 
 TEST_CASE("Test point-polynomial evaluation at point", "[polynomial]") {
   vector<Interval> p_coefs = {1.0, 2.0, 3.0};
