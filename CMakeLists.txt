@@ -5,6 +5,14 @@ project(
   VERSION 0.0.1
   DESCRIPTION "Library for TaylorModel arithmetic and FlowPipe approximations")
 
+if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Apple)?Clang$")
+  message(
+    FATAL_ERROR
+      "TaylorFlow requires Clang, found ${CMAKE_CXX_COMPILER_ID}. GCC reorders "
+      "floating-point operations across fesetround, which breaks outward "
+      "rounding.")
+endif()
+
 file(GLOB sources src/*.cpp)
 
 # add_library(TaylorFlow SHARED ${sources})
