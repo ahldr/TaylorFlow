@@ -33,7 +33,7 @@ public:
   Interval operator*(const Interval &other) const;
   Interval operator*(const double scalar) const;
   Interval operator/(const double scalar) const {
-    return (*this * 1.0) / scalar;
+    return *this * (1.0 / scalar);
   };
 
   void operator*=(const double scalar);
