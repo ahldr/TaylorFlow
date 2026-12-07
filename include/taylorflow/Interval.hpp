@@ -26,8 +26,8 @@ public:
                     m_upper_bound + other.m_upper_bound);
   };
   Interval operator-(const Interval &other) const {
-    return Interval(m_lower_bound - other.m_lower_bound,
-                    m_upper_bound - other.m_upper_bound);
+    return Interval(m_lower_bound - other.m_upper_bound,
+                    m_upper_bound - other.m_lower_bound);
   }
 
   Interval operator*(const Interval &other) const;

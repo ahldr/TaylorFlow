@@ -59,8 +59,10 @@ void Interval::operator+=(const Interval &other) {
 }
 
 void Interval::operator-=(const Interval &other) {
-  m_lower_bound -= other.m_lower_bound;
-  m_upper_bound -= other.m_upper_bound;
+  double lower_bound = m_lower_bound - other.m_upper_bound;
+  double upper_bound = m_upper_bound - other.m_lower_bound;
+  m_lower_bound = lower_bound;
+  m_upper_bound = upper_bound;
 }
 
 Interval Interval::extend(t_coef error) const {
