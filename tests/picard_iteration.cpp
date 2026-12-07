@@ -1,7 +1,10 @@
-#include "../src/Polynomial.hpp"
-#include "../src/utility.hpp"
+#include "utility.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators_all.hpp>
+#include <taylorflow/Polynomial.hpp>
+
+using namespace std;
+using namespace taylorflow;
 
 Polynomial picard_iteration(const Polynomial &p_F, const Interval &x_0, int n,
                             int max_iterations = 4) {
