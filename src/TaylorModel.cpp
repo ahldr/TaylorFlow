@@ -30,26 +30,32 @@ string Model::sprint() const {
 void Model::check_compatible(const Model &other) const {
   if (other.m_order != m_order)
     throw invalid_argument("taylor models have different orders");
-  if (other.m_domain.size() != m_domain.size())
+  if (other.m_domain != m_domain)
     throw invalid_argument("taylor models have different domains");
-  for (size_t v = 0; v < m_domain.size(); v++) {
-    if (other.m_domain[v].lower() != m_domain[v].lower() ||
-        other.m_domain[v].upper() != m_domain[v].upper())
-      throw invalid_argument("taylor models have different domains");
-  }
 }
 
 void Model::truncate_inplace() {
   if (m_polynomial.degree() <= m_order)
     return;
-  vector<pair<Monomial, Interval>> dropped;
-  for (const auto &[m, c] : m_polynomial) {
-    if (total_degree(m) > m_order)
-      dropped.emplace_back(m, c);
-  }
-  m_remainder +=
-      Multivariate(m_polynomial.variables(), dropped).evaluate(m_domain);
-  m_polynomial.truncate_inplace(m_order);
+  auto [low, high] = m_polynomial.split(m_order);
+  m_remainder += high.evaluate(m_domain);
+  m_polynomial = std::move(low);
+}
+
+Model Model::integrate(size_t variable) const {
+  Model result(*this);
+  result.integrate_inplace(variable);
+  return result;
+}
+
+void Model::integrate_inplace(size_t variable) {
+  if (variable >= m_domain.size())
+    throw out_of_range("variable index out of range");
+  if (!m_domain[variable].contains(0.0))
+    throw invalid_argument("integration domain must contain zero");
+  m_polynomial.integrate_inplace(variable);
+  m_remainder *= m_domain[variable];
+  truncate_inplace();
 }
 
 void Model::operator+=(const Model &other) {

@@ -94,6 +94,38 @@ TEST_CASE("Test taylor model multiplication truncates by order",
   REQUIRE_THAT(x.remainder(), Eq(Interval(0.0)));
 }
 
+TEST_CASE("Test taylor model integration", "[taylormodel]") {
+  vector<Interval> domain{Interval(-1.0, 1.0), Interval(0.0, 0.5)};
+  Model m(Multivariate(2, {{{1, 0}, 1.0}, {{0, 1}, 2.0}}), Interval(-0.1, 0.1),
+          domain, 2);
+  Model integrated = m.integrate(1);
+  REQUIRE_THAT(integrated.polynomial(),
+               Eq(Multivariate(2, {{{1, 1}, 1.0}, {{0, 2}, 1.0}})));
+  REQUIRE_THAT(integrated.remainder(), Eq(Interval(-0.05, 0.05)));
+
+  m.integrate_inplace(1);
+  REQUIRE_THAT(m.polynomial(), Eq(integrated.polynomial()));
+  REQUIRE_THAT(m.remainder(), Eq(integrated.remainder()));
+}
+
+TEST_CASE("Test taylor model integration truncates into remainder",
+          "[taylormodel]") {
+  vector<Interval> domain{Interval(-1.0, 1.0), Interval(0.0, 0.5)};
+  Model m(Multivariate(2, {{{1, 0}, 1.0}, {{0, 1}, 2.0}}), Interval(-0.1, 0.1),
+          domain, 1);
+  Model integrated = m.integrate(1);
+  REQUIRE(integrated.polynomial().terms() == 0);
+  REQUIRE_THAT(integrated.remainder(), Eq(Interval(-0.55, 0.8)));
+}
+
+TEST_CASE("Test taylor model integration rejects invalid variables",
+          "[taylormodel]") {
+  Model m(Multivariate::variable(1, 0), Interval(0.0), {Interval(1.0, 2.0)},
+          2);
+  REQUIRE_THROWS_AS(m.integrate(0), invalid_argument);
+  REQUIRE_THROWS_AS(m.integrate(1), out_of_range);
+}
+
 TEST_CASE("Test taylor model operations reject mismatched models",
           "[taylormodel]") {
   Model x = variable(0, 2);

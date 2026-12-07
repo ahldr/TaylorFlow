@@ -20,6 +20,9 @@ public:
 
   Interval bound() const;
 
+  Model integrate(size_t variable) const;
+  void integrate_inplace(size_t variable);
+
   void print() const;
   std::string sprint() const;
 
