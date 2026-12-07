@@ -12,20 +12,7 @@ using namespace std;
 namespace taylorflow {
 
 Interval Polynomial::evaluate(double point) const {
-  Interval acc(0.0, 0.0);
-  if (point >= 0) {
-    for (size_t i = 0; i < m_coefficients.size(); i++) {
-      acc += m_coefficients[i] * powl(point, i);
-    }
-  } else {
-    for (size_t i = 0; i < m_coefficients.size(); i += 2) {
-      acc += m_coefficients[i] * powl(point, i);
-    }
-    for (size_t i = 1; i < m_coefficients.size(); i += 2) {
-      acc += m_coefficients[i] * powl(point, i);
-    }
-  }
-  return acc;
+  return evaluate(Interval(point));
 }
 
 Interval Polynomial::evaluate(Interval interval) const {
@@ -73,7 +60,7 @@ Polynomial Polynomial::integrate(size_t n) const {
   // integrate n times
   vector<Interval> terms(n + m_coefficients.size());
   for (size_t i = 0; i < m_coefficients.size(); i++) {
-    terms[i + n] = m_coefficients[i] * (1.0 / (i + n));
+    terms[i + n] = m_coefficients[i] / (i + n);
   }
   Polynomial result(terms);
   return result;
@@ -82,7 +69,7 @@ Polynomial Polynomial::integrate(size_t n) const {
 void Polynomial::integrate_inplace(size_t n) {
   m_coefficients.insert(m_coefficients.begin(), n, Interval());
   for (size_t i = n; i < m_coefficients.size(); i++) {
-    m_coefficients[i] *= (1.0) / i;
+    m_coefficients[i] /= i;
   }
 }
 

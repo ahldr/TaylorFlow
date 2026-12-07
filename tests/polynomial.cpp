@@ -1,5 +1,6 @@
 #include "matchers.hpp"
 #include <catch2/catch_test_macros.hpp>
+#include <cmath>
 #include <taylorflow/Polynomial.hpp>
 #include <utility>
 
@@ -104,4 +105,21 @@ TEST_CASE("Test polynomial truncation keeps degree + 1 coefficients",
   p.truncate_inplace(1);
   REQUIRE(p.degree() == 2);
   REQUIRE_THAT(p, Eq(Polynomial(p_trunc_coefs)));
+}
+
+TEST_CASE("Test polynomial evaluation at point outward rounding",
+          "[polynomial]") {
+  Polynomial p(vector<Interval>{0.0, 0.0, 1.0});
+  Interval result = p.evaluate(nextafter(1.0, 2.0));
+  REQUIRE(result.lower() < result.upper());
+}
+
+TEST_CASE("Test polynomial integration outward rounding", "[polynomial]") {
+  Polynomial p(vector<Interval>{1.0, 1.0, 1.0});
+  Interval third = p.integrate().coef(3);
+  REQUIRE(third.lower() < third.upper());
+
+  p.integrate_inplace();
+  third = p.coef(3);
+  REQUIRE(third.lower() < third.upper());
 }

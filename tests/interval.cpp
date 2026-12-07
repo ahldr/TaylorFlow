@@ -1,5 +1,6 @@
 #include "matchers.hpp"
 #include <catch2/catch_test_macros.hpp>
+#include <cmath>
 #include <taylorflow/Interval.hpp>
 
 using namespace std;
@@ -62,4 +63,48 @@ TEST_CASE("Test interval subtraction", "[interval]") {
   REQUIRE_THAT(i4 - i5, Eq(Interval(make_pair(-4.0, 2.0))));
   i4 -= i4;
   REQUIRE_THAT(i4, Eq(Interval(make_pair(-1.0, 1.0))));
+}
+
+TEST_CASE("Test interval outward rounding", "[interval]") {
+  const double below_one = nextafter(1.0, 0.0);
+  const double above_one = nextafter(1.0, 2.0);
+
+  Interval sum = Interval(1.0) + Interval(1e-20);
+  REQUIRE(sum.lower() == 1.0);
+  REQUIRE(sum.upper() == above_one);
+
+  Interval difference = Interval(1.0) - Interval(1e-20);
+  REQUIRE(difference.lower() == below_one);
+  REQUIRE(difference.upper() == 1.0);
+
+  Interval product = Interval(above_one) * Interval(above_one);
+  REQUIRE(product.lower() < product.upper());
+
+  Interval scaled = Interval(above_one) * above_one;
+  REQUIRE(scaled.lower() < scaled.upper());
+
+  Interval extended = Interval(1.0).extend(1e-20);
+  REQUIRE(extended.lower() == below_one);
+  REQUIRE(extended.upper() == above_one);
+
+  Interval i1(1.0);
+  i1 += Interval(1e-20);
+  REQUIRE(i1.lower() < i1.upper());
+
+  Interval i2(1.0);
+  i2 -= Interval(1e-20);
+  REQUIRE(i2.lower() < i2.upper());
+
+  Interval i3(above_one);
+  i3 *= Interval(above_one);
+  REQUIRE(i3.lower() < i3.upper());
+
+  Interval i4(1.0);
+  i4.extendInPlace(1e-20);
+  REQUIRE(i4.lower() < i4.upper());
+}
+
+TEST_CASE("Test interval scalar division outward rounding", "[interval]") {
+  Interval quotient = Interval(1.0) / 3.0;
+  REQUIRE(quotient.lower() < quotient.upper());
 }

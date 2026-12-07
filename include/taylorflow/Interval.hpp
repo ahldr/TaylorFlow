@@ -21,25 +21,18 @@ public:
       : m_lower_bound(interval.first), m_upper_bound(interval.second) {};
   explicit Interval();
 
-  Interval operator+(const Interval &other) const {
-    return Interval(m_lower_bound + other.m_lower_bound,
-                    m_upper_bound + other.m_upper_bound);
-  };
-  Interval operator-(const Interval &other) const {
-    return Interval(m_lower_bound - other.m_upper_bound,
-                    m_upper_bound - other.m_lower_bound);
-  }
+  Interval operator+(const Interval &other) const;
+  Interval operator-(const Interval &other) const;
 
   Interval operator*(const Interval &other) const;
   Interval operator*(const double scalar) const;
-  Interval operator/(const double scalar) const {
-    return *this * (1.0 / scalar);
-  };
+  Interval operator/(const double scalar) const;
 
   void operator*=(const double scalar);
   void operator*=(const Interval &other);
   void operator+=(const Interval &other);
   void operator-=(const Interval &other);
+  void operator/=(const double scalar);
 
   Interval extend(t_coef error) const;
   void extendInPlace(t_coef error);
