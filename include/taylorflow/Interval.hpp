@@ -48,6 +48,8 @@ public:
   Interval flip() const;
 
   static Interval pow(Interval interval, int i);
+  static Interval parse(const char *text, const char **end);
+  static Interval parse(const std::string &text);
   static Interval identity;
 
   void print() const;
@@ -56,6 +58,9 @@ public:
 private:
   double m_lower_bound, m_upper_bound;
 };
+
+// hack to allow parsing constants as quoted values for precision
+Interval operator""_iv(const char *text);
 
 } // namespace taylorflow
 

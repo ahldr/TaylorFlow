@@ -1,6 +1,7 @@
 #include "matchers.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <stdexcept>
 #include <taylorflow/Interval.hpp>
 
 using namespace std;
@@ -138,4 +139,33 @@ TEST_CASE("Test interval outward rounding", "[interval]") {
 TEST_CASE("Test interval scalar division outward rounding", "[interval]") {
   Interval quotient = Interval(1.0) / 3.0;
   REQUIRE(quotient.lower() < quotient.upper());
+}
+
+TEST_CASE("Test interval parsing encloses decimal constants",
+          "[interval][parse]") {
+  Interval tenth = Interval::parse("0.1");
+  REQUIRE(tenth.lower() == nextafter(0.1, 0.0));
+  REQUIRE(tenth.upper() == nextafter(0.1, 1.0));
+
+  Interval near_one = Interval::parse("1.0000000000000000001");
+  REQUIRE(near_one.lower() < 1.0);
+  REQUIRE(1.0 < near_one.upper());
+
+  Interval past_exact = Interval::parse("9007199254740993");
+  REQUIRE(past_exact.lower() < past_exact.upper());
+
+  REQUIRE(Interval::parse("3") == Interval(3.0));
+  REQUIRE(Interval::parse("-2.00") == Interval(-2.0));
+
+  REQUIRE_THROWS_AS(Interval::parse(""), invalid_argument);
+  REQUIRE_THROWS_AS(Interval::parse("0.1x"), invalid_argument);
+  REQUIRE_THROWS_AS(Interval::parse("inf"), invalid_argument);
+  REQUIRE_THROWS_AS(Interval::parse("1e999"), invalid_argument);
+}
+
+TEST_CASE("Test interval literal encloses decimal constants", "[interval]") {
+  Interval alpha = 0.4_iv;
+  REQUIRE(alpha.lower() < 0.4);
+  REQUIRE(0.4 < alpha.upper());
+  REQUIRE(3_iv == Interval(3.0));
 }

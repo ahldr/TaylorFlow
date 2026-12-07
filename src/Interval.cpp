@@ -1,6 +1,10 @@
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cfenv>
+#include <cmath>
+#include <cstdlib>
+#include <stdexcept>
 #include <stdio.h>
 #include <taylorflow/Interval.hpp>
 using namespace std;
@@ -50,6 +54,17 @@ double div_down(double a, double b) {
 double div_up(double a, double b) {
   RoundingMode mode(FE_UPWARD);
   return a / b;
+}
+
+// greedy digit parser
+bool is_integer_literal(const char *begin, const char *end) {
+  if (begin != end && (*begin == '+' || *begin == '-'))
+    begin++;
+  const char *point = find(begin, end, '.');
+  return begin != point &&
+         all_of(begin, point, [](unsigned char c) { return isdigit(c); }) &&
+         (point == end ||
+          all_of(point + 1, end, [](char c) { return c == '0'; }));
 }
 
 } // namespace
@@ -153,5 +168,28 @@ Interval Interval::pow(Interval interval, int i) {
 Interval Interval::flip() const {
   return Interval(m_upper_bound, m_lower_bound);
 }
+
+Interval Interval::parse(const char *text, const char **end) {
+  char *stop = nullptr;
+  double value = strtod(text, &stop);
+  if (stop == text || !isfinite(value)) {
+    *end = text;
+    return Interval();
+  }
+  *end = stop;
+  if (is_integer_literal(text, stop) && fabs(value) < 0x1p53)
+    return Interval(value);
+  return Interval(nextafter(value, -INFINITY), nextafter(value, INFINITY));
+}
+
+Interval Interval::parse(const string &text) {
+  const char *end = nullptr;
+  Interval value = parse(text.c_str(), &end);
+  if (end == text.c_str() || end != text.c_str() + text.size())
+    throw invalid_argument("invalid number '" + text + "'");
+  return value;
+}
+
+Interval operator""_iv(const char *text) { return Interval::parse(text); }
 
 } // namespace taylorflow

@@ -19,7 +19,7 @@ Model variable(size_t index, unsigned int order,
 }
 
 auto robertson = [](const auto &x) {
-  const double alpha = 0.4, beta = 1e4, gamma = 3e7;
+  const Interval alpha = 0.4_iv, beta = 1e4_iv, gamma = 3e7_iv;
   return vector{-alpha * x[0] + beta * x[1] * x[2],
                 alpha * x[0] - beta * x[1] * x[2] - gamma * x[1] * x[1],
                 gamma * x[1] * x[1]};

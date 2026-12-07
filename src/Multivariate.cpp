@@ -1,6 +1,5 @@
 #include <algorithm>
 #include <cctype>
-#include <cstdlib>
 #include <iostream>
 #include <numeric>
 #include <stdexcept>
@@ -53,13 +52,14 @@ private:
   Multivariate factor() {
     skip_space();
     if (accept('[')) {
-      double lower = number();
+      Interval lower = number();
       expect(',');
-      double upper = number();
+      Interval upper = number();
       expect(']');
-      if (lower > upper)
+      if (lower.lower() > upper.upper())
         fail("empty interval");
-      return Multivariate::constant(m_names.size(), Interval(lower, upper));
+      return Multivariate::constant(m_names.size(),
+                                    Interval(lower.lower(), upper.upper()));
     }
     if (m_pos < m_text.size() && (isalpha(peek()) || peek() == '_'))
       return variable();
@@ -81,11 +81,11 @@ private:
         .pow(exponent);
   }
 
-  double number() {
+  Interval number() {
     skip_space();
     const char *start = m_text.c_str() + m_pos;
-    char *end = nullptr;
-    double value = strtod(start, &end);
+    const char *end = nullptr;
+    Interval value = Interval::parse(start, &end);
     if (end == start)
       fail("expected a number");
     m_pos += end - start;

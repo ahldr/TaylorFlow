@@ -247,3 +247,17 @@ TEST_CASE("Test multivariate picard iteration for TMFC paper example",
   Multivariate expected(1, {{{1}, 1.0}, {{3}, 1.0 / 3.0}});
   REQUIRE_THAT(g, Eq(expected));
 }
+
+TEST_CASE("Test multivariate parsing encloses decimal constants",
+          "[multivariate][parse]") {
+  vector<string> names{"x", "y"};
+  Interval tenth = Multivariate::parse("0.1*x", names).coef({1, 0});
+  REQUIRE(tenth.lower() < 0.1);
+  REQUIRE(0.1 < tenth.upper());
+
+  Interval range = Multivariate::parse("[0.1, 0.3]*y", names).coef({0, 1});
+  REQUIRE(range.lower() < 0.1);
+  REQUIRE(0.3 < range.upper());
+
+  REQUIRE(Multivariate::parse("2*x", names).coef({1, 0}) == Interval(2.0));
+}
