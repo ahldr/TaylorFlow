@@ -38,8 +38,12 @@ public:
   Interval extend(t_coef error) const;
   void extendInPlace(t_coef error);
 
+  bool operator==(const Interval &other) const = default;
+
   const double lower() const { return m_lower_bound; }
   const double upper() const { return m_upper_bound; }
+  double width() const;
+  bool contains(const Interval &other) const;
 
   Interval flip() const;
 

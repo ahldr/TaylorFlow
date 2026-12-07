@@ -1,3 +1,6 @@
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
 #include <iostream>
 #include <numeric>
 #include <stdexcept>
@@ -7,7 +10,136 @@
 #include <utility>
 using namespace std;
 
+namespace {
+
+using taylorflow::Interval;
+using taylorflow::Multivariate;
+
+class Parser {
+public:
+  Parser(const string &text, const vector<string> &names)
+      : m_text(text), m_names(names) {}
+
+  Multivariate polynomial() {
+    Multivariate result(m_names.size());
+    bool negative = accept('-');
+    if (!negative)
+      accept('+');
+    while (true) {
+      if (negative)
+        result -= term();
+      else
+        result += term();
+      if (accept('+'))
+        negative = false;
+      else if (accept('-'))
+        negative = true;
+      else
+        break;
+    }
+    if (m_pos != m_text.size())
+      fail("unexpected character");
+    return result;
+  }
+
+private:
+  Multivariate term() {
+    Multivariate result = factor();
+    while (accept('*'))
+      result *= factor();
+    return result;
+  }
+
+  Multivariate factor() {
+    skip_space();
+    if (accept('[')) {
+      double lower = number();
+      expect(',');
+      double upper = number();
+      expect(']');
+      if (lower > upper)
+        fail("empty interval");
+      return Multivariate::constant(m_names.size(), Interval(lower, upper));
+    }
+    if (m_pos < m_text.size() && (isalpha(peek()) || peek() == '_'))
+      return variable();
+    return Multivariate::constant(m_names.size(), number());
+  }
+
+  Multivariate variable() {
+    size_t start = m_pos;
+    while (m_pos < m_text.size() && (isalnum(peek()) || peek() == '_'))
+      m_pos++;
+    string name = m_text.substr(start, m_pos - start);
+    auto it = find(m_names.begin(), m_names.end(), name);
+    if (it == m_names.end()) {
+      m_pos = start;
+      fail("unknown variable '" + name + "'");
+    }
+    unsigned int exponent = accept('^') ? natural() : 1;
+    return Multivariate::variable(m_names.size(), it - m_names.begin())
+        .pow(exponent);
+  }
+
+  double number() {
+    skip_space();
+    const char *start = m_text.c_str() + m_pos;
+    char *end = nullptr;
+    double value = strtod(start, &end);
+    if (end == start)
+      fail("expected a number");
+    m_pos += end - start;
+    return value;
+  }
+
+  unsigned int natural() {
+    skip_space();
+    size_t start = m_pos;
+    while (m_pos < m_text.size() && isdigit(peek()))
+      m_pos++;
+    if (m_pos == start)
+      fail("expected an exponent");
+    return stoul(m_text.substr(start, m_pos - start));
+  }
+
+  bool accept(char c) {
+    skip_space();
+    if (m_pos < m_text.size() && m_text[m_pos] == c) {
+      m_pos++;
+      return true;
+    }
+    return false;
+  }
+
+  void expect(char c) {
+    if (!accept(c))
+      fail(string("expected '") + c + "'");
+  }
+
+  void skip_space() {
+    while (m_pos < m_text.size() && isspace(peek()))
+      m_pos++;
+  }
+
+  unsigned char peek() const { return m_text[m_pos]; }
+
+  [[noreturn]] void fail(const string &message) const {
+    throw invalid_argument(message + " at position " + to_string(m_pos));
+  }
+
+  const string &m_text;
+  const vector<string> &m_names;
+  size_t m_pos = 0;
+};
+
+} // namespace
+
 namespace taylorflow {
+
+Multivariate Multivariate::parse(const string &text,
+                                 const vector<string> &names) {
+  return Parser(text, names).polynomial();
+}
 
 unsigned int total_degree(const Monomial &m) {
   return accumulate(m.cbegin(), m.cend(), 0u);
@@ -75,16 +207,17 @@ void Multivariate::check_variable(size_t variable) const {
 Interval Multivariate::evaluate(const vector<Interval> &point) const {
   if (point.size() != m_variables)
     throw invalid_argument("point has the wrong number of variables");
-  vector<vector<Interval>> powers(m_variables, vector<Interval>{1.0});
+  vector<map<unsigned int, Interval>> powers(m_variables);
   Interval acc(0.0);
   for (const auto &[m, c] : m_terms) {
     Interval term = c;
     for (size_t v = 0; v < m_variables; v++) {
       if (m[v] == 0)
         continue;
-      while (powers[v].size() <= m[v])
-        powers[v].push_back(powers[v].back() * point[v]);
-      term *= powers[v][m[v]];
+      auto it = powers[v].find(m[v]);
+      if (it == powers[v].end())
+        it = powers[v].emplace(m[v], Interval::pow(point[v], m[v])).first;
+      term *= it->second;
     }
     acc += term;
   }
@@ -94,15 +227,16 @@ Interval Multivariate::evaluate(const vector<Interval> &point) const {
 Multivariate Multivariate::evaluate(size_t variable,
                                     const Interval &value) const {
   check_variable(variable);
-  vector<Interval> powers{1.0};
+  map<unsigned int, Interval> powers;
   Multivariate result(m_variables);
   for (const auto &[m, c] : m_terms) {
     unsigned int e = m[variable];
-    while (powers.size() <= e)
-      powers.push_back(powers.back() * value);
+    auto it = powers.find(e);
+    if (it == powers.end())
+      it = powers.emplace(e, Interval::pow(value, e)).first;
     Monomial reduced = m;
     reduced[variable] = 0;
-    result.add_term(reduced, c * powers[e]);
+    result.add_term(reduced, c * it->second);
   }
   return result;
 }
@@ -158,6 +292,18 @@ void Multivariate::truncate_inplace(unsigned int order) {
   erase_if(m_terms, [order](const auto &term) {
     return total_degree(term.first) > order;
   });
+}
+
+pair<Multivariate, Multivariate> Multivariate::split(unsigned int order) const {
+  Multivariate low(m_variables);
+  Multivariate high(m_variables);
+  for (const auto &[m, c] : m_terms) {
+    if (total_degree(m) > order)
+      high.m_terms.emplace_hint(high.m_terms.end(), m, c);
+    else
+      low.m_terms.emplace_hint(low.m_terms.end(), m, c);
+  }
+  return {std::move(low), std::move(high)};
 }
 
 Multivariate Multivariate::pow(unsigned int n) const {

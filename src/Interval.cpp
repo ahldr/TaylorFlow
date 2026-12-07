@@ -127,11 +127,28 @@ Interval Interval::extend(t_coef error) const {
 }
 void Interval::extendInPlace(t_coef error) { *this = extend(error); }
 
+double Interval::width() const { return sub_up(m_upper_bound, m_lower_bound); }
+
+bool Interval::contains(const Interval &other) const {
+  return m_lower_bound <= other.m_lower_bound &&
+         other.m_upper_bound <= m_upper_bound;
+}
+
 Interval Interval::pow(Interval interval, int i) {
   if (i <= 0) {
     return MULT_IDENTITY_INTERVAL;
   }
-  return interval * Interval::pow(interval, i - 1);
+  Interval lower_power = MULT_IDENTITY_INTERVAL;
+  Interval upper_power = MULT_IDENTITY_INTERVAL;
+  for (int k = 0; k < i; k++) {
+    lower_power *= Interval(interval.m_lower_bound);
+    upper_power *= Interval(interval.m_upper_bound);
+  }
+  if (i % 2 == 1 || interval.m_lower_bound >= 0.0)
+    return Interval(lower_power.lower(), upper_power.upper());
+  if (interval.m_upper_bound <= 0.0)
+    return Interval(upper_power.lower(), lower_power.upper());
+  return Interval(0.0, max(lower_power.upper(), upper_power.upper()));
 }
 Interval Interval::flip() const {
   return Interval(m_upper_bound, m_lower_bound);

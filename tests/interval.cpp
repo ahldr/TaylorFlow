@@ -65,6 +65,31 @@ TEST_CASE("Test interval subtraction", "[interval]") {
   REQUIRE_THAT(i4, Eq(Interval(make_pair(-1.0, 1.0))));
 }
 
+TEST_CASE("Test interval equality, width and containment", "[interval]") {
+  REQUIRE(Interval(1.0, 2.0) == Interval(1.0, 2.0));
+  REQUIRE(Interval(1.0, 2.0) != Interval(1.0, 3.0));
+  REQUIRE(deq(Interval(-1.0, 2.0).width(), 3.0));
+  REQUIRE(Interval(-1.0, 2.0).contains(Interval(0.0, 1.0)));
+  REQUIRE(Interval(-1.0, 2.0).contains(Interval(-1.0, 2.0)));
+  REQUIRE(Interval(-1.0, 2.0).contains(0.0));
+  REQUIRE_FALSE(Interval(-1.0, 2.0).contains(Interval(0.0, 3.0)));
+}
+
+TEST_CASE("Test interval powers", "[interval]") {
+  REQUIRE_THAT(Interval::pow(Interval(-1.0, 2.0), 0), Eq(Interval(1.0)));
+  REQUIRE_THAT(Interval::pow(Interval(-1.0, 2.0), 1),
+               Eq(Interval(-1.0, 2.0)));
+  REQUIRE_THAT(Interval::pow(Interval(-1.0, 2.0), 2), Eq(Interval(0.0, 4.0)));
+  REQUIRE_THAT(Interval::pow(Interval(-3.0, -1.0), 2), Eq(Interval(1.0, 9.0)));
+  REQUIRE_THAT(Interval::pow(Interval(1.0, 2.0), 3), Eq(Interval(1.0, 8.0)));
+  REQUIRE_THAT(Interval::pow(Interval(-2.0, 1.0), 3), Eq(Interval(-8.0, 1.0)));
+}
+
+TEST_CASE("Test interval power outward rounding", "[interval]") {
+  Interval tenth = Interval::pow(Interval(0.1), 3);
+  REQUIRE(tenth.lower() < tenth.upper());
+}
+
 TEST_CASE("Test interval negation", "[interval]") {
   Interval i1(make_pair(-7.0, 33.0));
   REQUIRE_THAT(-i1, Eq(Interval(make_pair(-33.0, 7.0))));

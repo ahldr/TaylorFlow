@@ -33,11 +33,11 @@ TEST_CASE("Test interval-polynomial evaluation on interval", "[polynomial]") {
   vector<pair<double, double>> coefs = {{-1.0, 2.0}, {0.0, 3.0}, {6.0, 10.0}};
   Polynomial p(coefs);
   Interval result = p.evaluate(make_pair(-2.0, 3.0));
-  REQUIRE_THAT(result.lower(), Eq(-67.0));
+  REQUIRE_THAT(result.lower(), Eq(-7.0));
   REQUIRE_THAT(result.upper(), Eq(101.0));
 
   result = p.evaluate(make_pair(-37.0, 410.0));
-  REQUIRE_THAT(result.lower(), Eq(-151812.0));
+  REQUIRE_THAT(result.lower(), Eq(-112.0));
   REQUIRE_THAT(result.upper(), Eq(1682232.0));
 }
 

@@ -1,6 +1,7 @@
 #include "matchers.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <stdexcept>
+#include <string>
 #include <taylorflow/Multivariate.hpp>
 #include <vector>
 
@@ -190,6 +191,50 @@ TEST_CASE("Test multivariate truncation by total degree", "[multivariate]") {
   p.truncate_inplace(2);
   REQUIRE_THAT(p, Eq(expected));
   REQUIRE(p.degree() == 2);
+}
+
+TEST_CASE("Test multivariate split by total degree", "[multivariate]") {
+  Multivariate p(2,
+                 {{{0, 0}, 1.0}, {{1, 0}, 2.0}, {{1, 1}, 3.0}, {{0, 3}, 4.0}});
+  auto [low, high] = p.split(1);
+  REQUIRE_THAT(low, Eq(Multivariate(2, {{{0, 0}, 1.0}, {{1, 0}, 2.0}})));
+  REQUIRE_THAT(high, Eq(Multivariate(2, {{{1, 1}, 3.0}, {{0, 3}, 4.0}})));
+  REQUIRE(low + high == p);
+}
+
+TEST_CASE("Test multivariate evaluation uses tight even powers",
+          "[multivariate]") {
+  Multivariate p(1, {{{2}, 1.0}});
+  REQUIRE_THAT(p.evaluate({Interval(-1.0, 2.0)}), Eq(Interval(0.0, 4.0)));
+  REQUIRE_THAT(p.evaluate(0, Interval(-1.0, 2.0)),
+               Eq(Multivariate::constant(1, Interval(0.0, 4.0))));
+}
+
+TEST_CASE("Test multivariate parsing", "[multivariate][parse]") {
+  vector<string> names{"x", "y"};
+  REQUIRE_THAT(Multivariate::parse("2.0*y + -1.0*x*y", names),
+               Eq(Multivariate(2, {{{0, 1}, 2.0}, {{1, 1}, -1.0}})));
+  REQUIRE_THAT(
+      Multivariate::parse("1 - x^2*y + 3 * x * x", names),
+      Eq(Multivariate(2, {{{0, 0}, 1.0}, {{2, 1}, -1.0}, {{2, 0}, 3.0}})));
+  REQUIRE_THAT(Multivariate::parse("[-1, 1]*x + 1e-3", names),
+               Eq(Multivariate(
+                   2, {{{1, 0}, Interval(-1.0, 1.0)}, {{0, 0}, 1e-3}})));
+  REQUIRE_THAT(Multivariate::parse("-x + x", names), Eq(Multivariate(2)));
+  REQUIRE_THAT(Multivariate::parse("y^0", names),
+               Eq(Multivariate::constant(2, 1.0)));
+}
+
+TEST_CASE("Test multivariate parsing rejects invalid input",
+          "[multivariate][parse]") {
+  vector<string> names{"x", "y"};
+  REQUIRE_THROWS_AS(Multivariate::parse("", names), invalid_argument);
+  REQUIRE_THROWS_AS(Multivariate::parse("x + z", names), invalid_argument);
+  REQUIRE_THROWS_AS(Multivariate::parse("2x", names), invalid_argument);
+  REQUIRE_THROWS_AS(Multivariate::parse("x^", names), invalid_argument);
+  REQUIRE_THROWS_AS(Multivariate::parse("x +", names), invalid_argument);
+  REQUIRE_THROWS_AS(Multivariate::parse("[2, 1]", names), invalid_argument);
+  REQUIRE_THROWS_AS(Multivariate::parse("[1, 2", names), invalid_argument);
 }
 
 TEST_CASE("Test multivariate picard iteration for TMFC paper example",

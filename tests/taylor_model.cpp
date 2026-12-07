@@ -133,7 +133,7 @@ TEST_CASE("Test vector field truncation moves terms into remainder",
 
   vector<Model> result = robertson(models);
   REQUIRE_THAT(result[2].polynomial(), Eq(Multivariate(3)));
-  REQUIRE_THAT(result[2].remainder(), Eq(Interval(-3e7, 3e7)));
+  REQUIRE_THAT(result[2].remainder(), Eq(Interval(0.0, 3e7)));
   REQUIRE_THAT(result[0].polynomial(),
                Eq(Multivariate(3, {{{1, 0, 0}, -0.4}})));
   REQUIRE_THAT(result[0].remainder(), Eq(Interval(-1e4, 1e4)));

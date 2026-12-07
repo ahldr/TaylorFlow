@@ -28,6 +28,10 @@ public:
 
   static Multivariate constant(size_t variables, const Interval &value);
   static Multivariate variable(size_t variables, size_t index);
+  static Multivariate parse(const std::string &text,
+                            const std::vector<std::string> &names);
+
+  bool operator==(const Multivariate &other) const = default;
 
   size_t variables() const { return m_variables; }
   size_t terms() const { return m_terms.size(); }
@@ -48,6 +52,7 @@ public:
 
   Multivariate truncate(unsigned int order) const;
   void truncate_inplace(unsigned int order);
+  std::pair<Multivariate, Multivariate> split(unsigned int order) const;
 
   Multivariate pow(unsigned int n) const;
 
