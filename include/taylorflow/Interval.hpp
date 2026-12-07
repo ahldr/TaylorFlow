@@ -1,5 +1,5 @@
-#ifndef INTERVAL_H_
-#define INTERVAL_H_
+#ifndef TAYLORFLOW_INTERVAL_H_
+#define TAYLORFLOW_INTERVAL_H_
 
 #include "Types.h"
 #include <cmath>
@@ -7,9 +7,8 @@
 #include <string>
 #include <utility>
 
-#define R_interval Interval(-INFINITY, INFINITY)
+namespace taylorflow {
 
-using namespace std;
 class Interval {
 public:
   Interval(double single_bound) {
@@ -18,7 +17,7 @@ public:
   };
   explicit Interval(double lower_bound, double upper_bound)
       : m_lower_bound(lower_bound), m_upper_bound(upper_bound){};
-  explicit Interval(pair<double, double> interval)
+  explicit Interval(std::pair<double, double> interval)
       : m_lower_bound(interval.first), m_upper_bound(interval.second){};
   explicit Interval();
 
@@ -54,10 +53,12 @@ public:
   static Interval identity;
 
   void print() const;
-  string str() const;
+  std::string str() const;
 
 private:
   double m_lower_bound, m_upper_bound;
 };
 
-#endif // INTERVAL_H_
+} // namespace taylorflow
+
+#endif // TAYLORFLOW_INTERVAL_H_
