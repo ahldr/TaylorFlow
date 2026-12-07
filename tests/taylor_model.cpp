@@ -204,3 +204,19 @@ TEST_CASE("Test vector field with uncertain parameter state",
   REQUIRE_THAT(result[1].polynomial(), Eq(Multivariate(3)));
   REQUIRE_THAT(result[1].remainder(), Eq(Interval(0.0)));
 }
+
+TEST_CASE("Test vector field with time state", "[taylormodel][vectorfield]") {
+  auto forced = [](const vector<Model> &x) {
+    Model one = Model::zero(x[0].domain(), x[0].order()) + Interval(1.0);
+    return vector{x[1] * x[0], one};
+  };
+  STATIC_REQUIRE(VectorField<decltype(forced)>);
+
+  vector<Model> result = forced({variable(0, 2), variable(1, 2)});
+  REQUIRE(result.size() == 2);
+  REQUIRE_THAT(result[0].polynomial(),
+               Eq(Multivariate(3, {{{1, 1, 0}, 1.0}})));
+  REQUIRE_THAT(result[0].remainder(), Eq(Interval(0.0)));
+  REQUIRE_THAT(result[1].polynomial(), Eq(Multivariate::constant(3, 1.0)));
+  REQUIRE_THAT(result[1].remainder(), Eq(Interval(0.0)));
+}
