@@ -1,0 +1,140 @@
+#include "matchers.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <stdexcept>
+#include <taylorflow/TaylorModel.hpp>
+#include <taylorflow/VectorField.hpp>
+#include <vector>
+
+using namespace std;
+using namespace taylorflow;
+
+namespace {
+
+const vector<Interval> box{Interval(-1.0, 1.0), Interval(-1.0, 1.0),
+                           Interval(-1.0, 1.0)};
+
+Model variable(size_t index, unsigned int order,
+               Interval remainder = Interval(0.0)) {
+  return Model(Multivariate::variable(3, index), remainder, box, order);
+}
+
+auto robertson = [](const auto &x) {
+  const double alpha = 0.4, beta = 1e4, gamma = 3e7;
+  return vector{-alpha * x[0] + beta * x[1] * x[2],
+                alpha * x[0] - beta * x[1] * x[2] - gamma * x[1] * x[1],
+                gamma * x[1] * x[1]};
+};
+
+} // namespace
+
+TEST_CASE("Test taylor model construction truncates into remainder",
+          "[taylormodel]") {
+  Multivariate p(3, {{{1, 0, 0}, 1.0}, {{3, 0, 0}, 2.0}});
+  Model m(p, Interval(0.0), box, 2);
+  REQUIRE_THAT(m.polynomial(), Eq(Multivariate::variable(3, 0)));
+  REQUIRE_THAT(m.remainder(), Eq(Interval(-2.0, 2.0)));
+}
+
+TEST_CASE("Test taylor model construction rejects wrong domain size",
+          "[taylormodel]") {
+  REQUIRE_THROWS_AS(
+      Model(Multivariate::variable(2, 0), Interval(0.0), box, 2),
+      invalid_argument);
+}
+
+TEST_CASE("Test taylor model addition and subtraction", "[taylormodel]") {
+  Model x = variable(0, 2, Interval(-0.1, 0.1));
+  Model y = variable(1, 2, Interval(0.0, 0.2));
+  Model sum = x + y;
+  REQUIRE_THAT(sum.polynomial(),
+               Eq(Multivariate(3, {{{1, 0, 0}, 1.0}, {{0, 1, 0}, 1.0}})));
+  REQUIRE_THAT(sum.remainder(), Eq(Interval(-0.1, 0.3)));
+
+  Model difference = x - y;
+  REQUIRE_THAT(difference.polynomial(),
+               Eq(Multivariate(3, {{{1, 0, 0}, 1.0}, {{0, 1, 0}, -1.0}})));
+  REQUIRE_THAT(difference.remainder(), Eq(Interval(-0.3, 0.1)));
+
+  x += y;
+  REQUIRE_THAT(x.polynomial(), Eq(sum.polynomial()));
+  REQUIRE_THAT(x.remainder(), Eq(sum.remainder()));
+}
+
+TEST_CASE("Test taylor model constants", "[taylormodel]") {
+  Model x = variable(0, 2, Interval(-0.1, 0.1));
+  Model m = 2.0 - 3.0 * x + 1.0;
+  REQUIRE_THAT(m.polynomial(),
+               Eq(Multivariate(3, {{{0, 0, 0}, 3.0}, {{1, 0, 0}, -3.0}})));
+  REQUIRE_THAT(m.remainder(), Eq(Interval(-0.3, 0.3)));
+
+  Model n = -x;
+  REQUIRE_THAT(n.polynomial(), Eq(Multivariate(3, {{{1, 0, 0}, -1.0}})));
+  REQUIRE_THAT(n.remainder(), Eq(Interval(-0.1, 0.1)));
+}
+
+TEST_CASE("Test taylor model multiplication propagates remainders",
+          "[taylormodel]") {
+  Model x = variable(0, 3, Interval(-0.1, 0.1));
+  Model m = x * x;
+  REQUIRE_THAT(m.polynomial(), Eq(Multivariate(3, {{{2, 0, 0}, 1.0}})));
+  REQUIRE_THAT(m.remainder(), Eq(Interval(-0.21, 0.21)));
+}
+
+TEST_CASE("Test taylor model multiplication truncates by order",
+          "[taylormodel]") {
+  Model x = variable(0, 2);
+  Model y = variable(1, 2);
+  Model m = x * x * y;
+  REQUIRE(m.polynomial().terms() == 0);
+  REQUIRE_THAT(m.remainder(), Eq(Interval(-1.0, 1.0)));
+  REQUIRE_THAT(m.bound(), Eq(Interval(-1.0, 1.0)));
+
+  x *= y;
+  REQUIRE_THAT(x.polynomial(), Eq(Multivariate(3, {{{1, 1, 0}, 1.0}})));
+  REQUIRE_THAT(x.remainder(), Eq(Interval(0.0)));
+}
+
+TEST_CASE("Test taylor model operations reject mismatched models",
+          "[taylormodel]") {
+  Model x = variable(0, 2);
+  REQUIRE_THROWS_AS(x + variable(1, 3), invalid_argument);
+  Model narrow(Multivariate::variable(3, 1), Interval(0.0),
+               {Interval(0.0, 1.0), Interval(0.0, 1.0), Interval(0.0, 1.0)},
+               2);
+  REQUIRE_THROWS_AS(x * narrow, invalid_argument);
+}
+
+TEST_CASE("Test vector field on multivariate and taylor models",
+          "[taylormodel][vectorfield]") {
+  STATIC_REQUIRE(VectorField<decltype(robertson)>);
+  STATIC_REQUIRE(VectorField<decltype(robertson), Multivariate>);
+
+  vector<Multivariate> polynomials;
+  vector<Model> models;
+  for (size_t i = 0; i < 3; i++) {
+    polynomials.push_back(Multivariate::variable(3, i));
+    models.push_back(variable(i, 2));
+  }
+
+  vector<Multivariate> expected = robertson(polynomials);
+  vector<Model> result = robertson(models);
+  REQUIRE(result.size() == 3);
+  for (size_t i = 0; i < 3; i++) {
+    REQUIRE_THAT(result[i].polynomial(), Eq(expected[i]));
+    REQUIRE_THAT(result[i].remainder(), Eq(Interval(0.0)));
+  }
+}
+
+TEST_CASE("Test vector field truncation moves terms into remainder",
+          "[taylormodel][vectorfield]") {
+  vector<Model> models;
+  for (size_t i = 0; i < 3; i++)
+    models.push_back(variable(i, 1));
+
+  vector<Model> result = robertson(models);
+  REQUIRE_THAT(result[2].polynomial(), Eq(Multivariate(3)));
+  REQUIRE_THAT(result[2].remainder(), Eq(Interval(-3e7, 3e7)));
+  REQUIRE_THAT(result[0].polynomial(),
+               Eq(Multivariate(3, {{{1, 0, 0}, -0.4}})));
+  REQUIRE_THAT(result[0].remainder(), Eq(Interval(-1e4, 1e4)));
+}

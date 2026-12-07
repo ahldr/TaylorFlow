@@ -2,32 +2,54 @@
 #define TAYLORFLOW_TAYLORMODEL_H_
 
 #include "Interval.hpp"
-#include "Polynomial.hpp"
-#include <algorithm>
-#include <cstdio>
+#include "Multivariate.hpp"
+#include <string>
+#include <vector>
 
 namespace taylorflow {
 
 class Model {
 public:
-  Model(Polynomial polynomial, Interval error)
-      : m_polynomial(std::move(polynomial)), m_error(std::move(error)){};
+  explicit Model(Multivariate polynomial, Interval remainder,
+                 std::vector<Interval> domain, unsigned int order);
 
-  Model picard(const Polynomial &p_F, const Interval x_0) const;
+  const Multivariate &polynomial() const { return m_polynomial; }
+  const Interval &remainder() const { return m_remainder; }
+  const std::vector<Interval> &domain() const { return m_domain; }
+  unsigned int order() const { return m_order; }
 
-  void print() const {
-    printf("Polynomial: ");
+  Interval bound() const;
 
-    m_polynomial.print();
-    printf("\nerror: ");
-    m_error.print();
-    printf("\n");
-  };
+  void print() const;
+  std::string sprint() const;
+
+  void operator+=(const Model &other);
+  void operator-=(const Model &other);
+  void operator*=(const Model &other);
+  void operator+=(const Interval &scalar);
+  void operator-=(const Interval &scalar);
+  void operator*=(const Interval &scalar);
+  Model operator-() const;
+  Model operator+(const Model &rhs) const;
+  Model operator-(const Model &rhs) const;
+  Model operator*(const Model &rhs) const;
+  Model operator+(const Interval &scalar) const;
+  Model operator-(const Interval &scalar) const;
+  Model operator*(const Interval &scalar) const;
 
 private:
-  Polynomial m_polynomial;
-  Interval m_error;
+  void check_compatible(const Model &other) const;
+  void truncate_inplace();
+
+  Multivariate m_polynomial;
+  Interval m_remainder;
+  std::vector<Interval> m_domain;
+  unsigned int m_order;
 };
+
+Model operator+(const Interval &lhs, const Model &rhs);
+Model operator-(const Interval &lhs, const Model &rhs);
+Model operator*(const Interval &lhs, const Model &rhs);
 
 } // namespace taylorflow
 
