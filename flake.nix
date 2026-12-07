@@ -22,6 +22,7 @@
             git-bug
             just
             (writeShellScriptBin "j" ''exec just "$@"'')
+            clang-tools
           ];
         };
       });
