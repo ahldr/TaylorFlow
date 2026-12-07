@@ -65,6 +65,12 @@ TEST_CASE("Test interval subtraction", "[interval]") {
   REQUIRE_THAT(i4, Eq(Interval(make_pair(-1.0, 1.0))));
 }
 
+TEST_CASE("Test interval negation", "[interval]") {
+  Interval i1(make_pair(-7.0, 33.0));
+  REQUIRE_THAT(-i1, Eq(Interval(make_pair(-33.0, 7.0))));
+  REQUIRE_THAT(-Interval(2.0), Eq(Interval(-2.0)));
+}
+
 TEST_CASE("Test interval outward rounding", "[interval]") {
   const double below_one = nextafter(1.0, 0.0);
   const double above_one = nextafter(1.0, 2.0);

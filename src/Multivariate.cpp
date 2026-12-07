@@ -241,4 +241,43 @@ Multivariate Multivariate::operator*(const Interval &scalar) const {
   return result;
 }
 
+void Multivariate::operator+=(const Interval &scalar) {
+  add_term(Monomial(m_variables, 0), scalar);
+}
+
+void Multivariate::operator-=(const Interval &scalar) {
+  add_term(Monomial(m_variables, 0), -scalar);
+}
+
+Multivariate Multivariate::operator-() const {
+  Multivariate result(m_variables);
+  for (const auto &[m, c] : m_terms)
+    result.add_term(m, -c);
+  return result;
+}
+
+Multivariate Multivariate::operator+(const Interval &scalar) const {
+  Multivariate result(*this);
+  result += scalar;
+  return result;
+}
+
+Multivariate Multivariate::operator-(const Interval &scalar) const {
+  Multivariate result(*this);
+  result -= scalar;
+  return result;
+}
+
+Multivariate operator+(const Interval &lhs, const Multivariate &rhs) {
+  return rhs + lhs;
+}
+
+Multivariate operator-(const Interval &lhs, const Multivariate &rhs) {
+  return -rhs + lhs;
+}
+
+Multivariate operator*(const Interval &lhs, const Multivariate &rhs) {
+  return rhs * lhs;
+}
+
 } // namespace taylorflow

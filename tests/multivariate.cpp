@@ -77,6 +77,52 @@ TEST_CASE("Test multivariate scalar multiplication", "[multivariate]") {
   REQUIRE_THAT(p, Eq(expected));
 }
 
+TEST_CASE("Test multivariate negation", "[multivariate]") {
+  Multivariate p(2, {{{0, 0}, Interval(1.0, 2.0)}, {{1, 0}, -3.0}});
+  Multivariate expected(2, {{{0, 0}, Interval(-2.0, -1.0)}, {{1, 0}, 3.0}});
+  REQUIRE_THAT(-p, Eq(expected));
+  REQUIRE_THAT(-(-p), Eq(p));
+}
+
+TEST_CASE("Test multivariate constant addition and subtraction",
+          "[multivariate]") {
+  Multivariate x = Multivariate::variable(2, 0);
+  REQUIRE_THAT(x + 2.0, Eq(Multivariate(2, {{{0, 0}, 2.0}, {{1, 0}, 1.0}})));
+  REQUIRE_THAT(x - 2.0, Eq(Multivariate(2, {{{0, 0}, -2.0}, {{1, 0}, 1.0}})));
+  REQUIRE_THAT(2.0 + x, Eq(Multivariate(2, {{{0, 0}, 2.0}, {{1, 0}, 1.0}})));
+  REQUIRE_THAT(2.0 - x, Eq(Multivariate(2, {{{0, 0}, 2.0}, {{1, 0}, -1.0}})));
+  REQUIRE((x + 2.0 - 2.0).terms() == 1);
+
+  Multivariate p = x;
+  p += Interval(-1.0, 1.0);
+  REQUIRE_THAT(p, Eq(Multivariate(
+                      2, {{{0, 0}, Interval(-1.0, 1.0)}, {{1, 0}, 1.0}})));
+  p -= Interval(-1.0, 1.0);
+  REQUIRE_THAT(p, Eq(Multivariate(
+                      2, {{{0, 0}, Interval(-2.0, 2.0)}, {{1, 0}, 1.0}})));
+}
+
+TEST_CASE("Test multivariate left scalar multiplication", "[multivariate]") {
+  Multivariate p(2, {{{1, 0}, 2.0}, {{0, 1}, -3.0}});
+  REQUIRE_THAT(Interval(1.0, 2.0) * p, Eq(p * Interval(1.0, 2.0)));
+  REQUIRE_THAT(-2.0 * p, Eq(Multivariate(2, {{{1, 0}, -4.0}, {{0, 1}, 6.0}})));
+}
+
+TEST_CASE("Test multivariate vector field from operators", "[multivariate]") {
+  const double alpha = 0.4, beta = 1e4, gamma = 3e7;
+  Multivariate x = Multivariate::variable(3, 0);
+  Multivariate y = Multivariate::variable(3, 1);
+  Multivariate z = Multivariate::variable(3, 2);
+  vector<Multivariate> f{-alpha * x + beta * y * z,
+                         alpha * x - beta * y * z - gamma * y * y,
+                         gamma * y * y};
+  vector<Interval> point{1.0, 0.0, 0.0};
+  REQUIRE_THAT(f[0].evaluate(point), Eq(Interval(-0.4)));
+  REQUIRE_THAT(f[1].evaluate(point), Eq(Interval(0.4)));
+  REQUIRE_THAT(f[2].evaluate(point), Eq(Interval(0.0)));
+  REQUIRE((f[0] + f[1] + f[2]).terms() == 0);
+}
+
 TEST_CASE("Test multivariate evaluation at point", "[multivariate]") {
   Multivariate p(2, {{{2, 1}, 3.0}, {{2, 2}, 7.0}, {{2, 3}, 14.0}});
   Interval result = p.evaluate({2.0, 1.0});

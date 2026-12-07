@@ -80,6 +80,10 @@ Interval Interval::operator-(const Interval &other) const {
                   sub_up(m_upper_bound, other.m_lower_bound));
 }
 
+Interval Interval::operator-() const {
+  return Interval(-m_upper_bound, -m_lower_bound);
+}
+
 Interval Interval::operator*(const Interval &other) const {
   double lower_bound, upper_bound;
   {

@@ -58,10 +58,15 @@ public:
   void operator-=(const Multivariate &other);
   void operator*=(const Multivariate &other);
   void operator*=(const Interval &scalar);
+  void operator+=(const Interval &scalar);
+  void operator-=(const Interval &scalar);
+  Multivariate operator-() const;
   Multivariate operator+(const Multivariate &rhs) const;
   Multivariate operator-(const Multivariate &rhs) const;
   Multivariate operator*(const Multivariate &rhs) const;
   Multivariate operator*(const Interval &scalar) const;
+  Multivariate operator+(const Interval &scalar) const;
+  Multivariate operator-(const Interval &scalar) const;
 
 private:
   void add_term(const Monomial &m, const Interval &c);
@@ -71,6 +76,10 @@ private:
   size_t m_variables;
   Terms m_terms;
 };
+
+Multivariate operator+(const Interval &lhs, const Multivariate &rhs);
+Multivariate operator-(const Interval &lhs, const Multivariate &rhs);
+Multivariate operator*(const Interval &lhs, const Multivariate &rhs);
 
 } // namespace taylorflow
 

@@ -23,6 +23,7 @@ public:
 
   Interval operator+(const Interval &other) const;
   Interval operator-(const Interval &other) const;
+  Interval operator-() const;
 
   Interval operator*(const Interval &other) const;
   Interval operator*(const double scalar) const;
