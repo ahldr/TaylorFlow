@@ -88,3 +88,20 @@ TEST_CASE("Test point polynomial composition", "[polynomial]") {
   Polynomial comp = g.compose(p);
   REQUIRE_THAT(comp, Eq(expected));
 }
+
+TEST_CASE("Test polynomial truncation keeps degree + 1 coefficients",
+          "[polynomial]") {
+  vector<pair<double, double>> p_coefs = {
+      {1.0, 1.0}, {2.0, 2.0}, {3.0, 3.0}, {4.0, 4.0}};
+  vector<pair<double, double>> p_trunc_coefs = {{1.0, 1.0}, {2.0, 2.0}};
+
+  Polynomial p(p_coefs);
+  Polynomial p_trunc = p.truncate(1);
+  REQUIRE(p_trunc.degree() == 2);
+  REQUIRE_THAT(p_trunc, Eq(Polynomial(p_trunc_coefs)));
+  REQUIRE(p.degree() == 4);
+
+  p.truncate_inplace(1);
+  REQUIRE(p.degree() == 2);
+  REQUIRE_THAT(p, Eq(Polynomial(p_trunc_coefs)));
+}

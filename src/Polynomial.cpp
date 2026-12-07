@@ -156,7 +156,7 @@ void Polynomial::truncate_inplace(const size_t degree) {
 }
 Polynomial Polynomial::truncate(const size_t degree) const {
   Polynomial result(*this);
-  result.truncate_inplace(degree + 1);
+  result.truncate_inplace(degree);
   return result;
 }
 
