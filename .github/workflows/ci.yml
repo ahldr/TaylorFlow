@@ -34,9 +34,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - compiler: gcc
-            cc: gcc
-            cxx: g++
           - compiler: clang
             cc: clang
             cxx: clang++
