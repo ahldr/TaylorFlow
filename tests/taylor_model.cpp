@@ -170,3 +170,37 @@ TEST_CASE("Test vector field truncation moves terms into remainder",
                Eq(Multivariate(3, {{{1, 0, 0}, -0.4}})));
   REQUIRE_THAT(result[0].remainder(), Eq(Interval(-1e4, 1e4)));
 }
+
+TEST_CASE("Test zero taylor model", "[taylormodel]") {
+  Model zero = Model::zero(box, 2);
+  REQUIRE(zero.polynomial().terms() == 0);
+  REQUIRE(zero.polynomial().variables() == 3);
+  REQUIRE_THAT(zero.remainder(), Eq(Interval(0.0)));
+  REQUIRE(zero.domain() == box);
+  REQUIRE(zero.order() == 2);
+  REQUIRE_THAT(zero.bound(), Eq(Interval(0.0)));
+
+  Model x = variable(0, 2, Interval(-0.1, 0.1));
+  Model sum = x + zero;
+  REQUIRE_THAT(sum.polynomial(), Eq(x.polynomial()));
+  REQUIRE_THAT(sum.remainder(), Eq(x.remainder()));
+  Model product = x * zero;
+  REQUIRE_THAT(product.polynomial(), Eq(Multivariate(3)));
+  REQUIRE_THAT(product.remainder(), Eq(Interval(0.0)));
+}
+
+TEST_CASE("Test vector field with uncertain parameter state",
+          "[taylormodel][vectorfield]") {
+  auto decay = [](const vector<Model> &x) {
+    return vector{-(x[1] * x[0]), Model::zero(x[0].domain(), x[0].order())};
+  };
+  STATIC_REQUIRE(VectorField<decltype(decay)>);
+
+  vector<Model> result = decay({variable(0, 2), variable(1, 2)});
+  REQUIRE(result.size() == 2);
+  REQUIRE_THAT(result[0].polynomial(),
+               Eq(Multivariate(3, {{{1, 1, 0}, -1.0}})));
+  REQUIRE_THAT(result[0].remainder(), Eq(Interval(0.0)));
+  REQUIRE_THAT(result[1].polynomial(), Eq(Multivariate(3)));
+  REQUIRE_THAT(result[1].remainder(), Eq(Interval(0.0)));
+}

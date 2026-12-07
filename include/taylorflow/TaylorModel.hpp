@@ -13,6 +13,8 @@ public:
   explicit Model(Multivariate polynomial, Interval remainder,
                  std::vector<Interval> domain, unsigned int order);
 
+  static Model zero(std::vector<Interval> domain, unsigned int order);
+
   const Multivariate &polynomial() const { return m_polynomial; }
   const Interval &remainder() const { return m_remainder; }
   const std::vector<Interval> &domain() const { return m_domain; }

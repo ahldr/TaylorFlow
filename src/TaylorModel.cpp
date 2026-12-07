@@ -17,6 +17,12 @@ Model::Model(Multivariate polynomial, Interval remainder,
   truncate_inplace();
 }
 
+Model Model::zero(vector<Interval> domain, unsigned int order) {
+  size_t variables = domain.size();
+  return Model(Multivariate(variables), Interval(0.0), std::move(domain),
+               order);
+}
+
 Interval Model::bound() const {
   return m_polynomial.evaluate(m_domain) + m_remainder;
 }
