@@ -1,0 +1,158 @@
+#include "matchers.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <stdexcept>
+#include <taylorflow/Multivariate.hpp>
+#include <vector>
+
+using namespace std;
+using namespace taylorflow;
+
+TEST_CASE("Test multivariate terms are in graded lexicographic order",
+          "[multivariate]") {
+  Multivariate p(2,
+                 {{{2, 0}, 1.0}, {{0, 0}, 2.0}, {{0, 1}, 3.0}, {{1, 1}, 4.0}});
+  vector<Monomial> order;
+  for (const auto &[m, c] : p)
+    order.push_back(m);
+  REQUIRE(order == vector<Monomial>{{0, 0}, {0, 1}, {1, 1}, {2, 0}});
+  REQUIRE(p.degree() == 2);
+  REQUIRE(p.terms() == 4);
+}
+
+TEST_CASE("Test multivariate construction merges and drops zero terms",
+          "[multivariate]") {
+  Multivariate p(2, {{{1, 0}, 1.0}, {{1, 0}, 2.0}, {{0, 1}, 0.0}});
+  REQUIRE(p.terms() == 1);
+  REQUIRE_THAT(p.coef({1, 0}), Eq(Interval(3.0)));
+  REQUIRE_THAT(p.coef({0, 1}), Eq(Interval(0.0)));
+}
+
+TEST_CASE("Test multivariate construction rejects wrong monomial size",
+          "[multivariate]") {
+  REQUIRE_THROWS_AS(Multivariate(2, {{{1, 0, 0}, 1.0}}), invalid_argument);
+}
+
+TEST_CASE("Test multivariate addition and subtraction", "[multivariate]") {
+  Multivariate p(2, {{{1, 0}, 1.0}, {{0, 1}, 2.0}});
+  Multivariate q(2, {{{0, 1}, 3.0}, {{2, 0}, 4.0}});
+  REQUIRE_THAT(p + q, Eq(Multivariate(
+                          2, {{{1, 0}, 1.0}, {{0, 1}, 5.0}, {{2, 0}, 4.0}})));
+  REQUIRE_THAT(p - q, Eq(Multivariate(
+                          2, {{{1, 0}, 1.0}, {{0, 1}, -1.0}, {{2, 0}, -4.0}})));
+
+  p += q;
+  REQUIRE_THAT(
+      p, Eq(Multivariate(2, {{{1, 0}, 1.0}, {{0, 1}, 5.0}, {{2, 0}, 4.0}})));
+}
+
+TEST_CASE("Test multivariate subtraction cancels terms", "[multivariate]") {
+  Multivariate p(2, {{{1, 0}, 1.0}, {{0, 1}, 2.0}});
+  REQUIRE((p - p).terms() == 0);
+}
+
+TEST_CASE("Test multivariate operations reject mismatched variables",
+          "[multivariate]") {
+  Multivariate p = Multivariate::variable(2, 0);
+  Multivariate q = Multivariate::variable(3, 0);
+  REQUIRE_THROWS_AS(p + q, invalid_argument);
+  REQUIRE_THROWS_AS(p * q, invalid_argument);
+}
+
+TEST_CASE("Test multivariate multiplication", "[multivariate]") {
+  Multivariate x = Multivariate::variable(2, 0);
+  Multivariate y = Multivariate::variable(2, 1);
+  Multivariate expected(2, {{{2, 0}, 1.0}, {{1, 1}, 2.0}, {{0, 2}, 1.0}});
+  REQUIRE_THAT((x + y) * (x + y), Eq(expected));
+  REQUIRE_THAT((x + y).pow(2), Eq(expected));
+  REQUIRE_THAT((x + y).pow(0), Eq(Multivariate::constant(2, 1.0)));
+}
+
+TEST_CASE("Test multivariate scalar multiplication", "[multivariate]") {
+  Multivariate p(2, {{{1, 0}, 2.0}, {{0, 1}, -3.0}});
+  Multivariate expected(
+      2, {{{1, 0}, Interval(2.0, 4.0)}, {{0, 1}, Interval(-6.0, -3.0)}});
+  REQUIRE_THAT(p * Interval(1.0, 2.0), Eq(expected));
+
+  p *= Interval(1.0, 2.0);
+  REQUIRE_THAT(p, Eq(expected));
+}
+
+TEST_CASE("Test multivariate evaluation at point", "[multivariate]") {
+  Multivariate p(2, {{{2, 1}, 3.0}, {{2, 2}, 7.0}, {{2, 3}, 14.0}});
+  Interval result = p.evaluate({2.0, 1.0});
+  REQUIRE_THAT(result, Eq(Interval(96.0)));
+}
+
+TEST_CASE("Test multivariate evaluation over box", "[multivariate]") {
+  Multivariate p(2, {{{0, 0}, Interval(-1.0, 1.0)}, {{1, 1}, 1.0}});
+  Interval result = p.evaluate({Interval(-1.0, 1.0), Interval(0.0, 2.0)});
+  REQUIRE_THAT(result, Eq(Interval(-3.0, 3.0)));
+}
+
+TEST_CASE("Test multivariate evaluation rejects wrong point size",
+          "[multivariate]") {
+  Multivariate p = Multivariate::variable(2, 0);
+  REQUIRE_THROWS_AS(p.evaluate({1.0}), invalid_argument);
+}
+
+TEST_CASE("Test multivariate partial evaluation", "[multivariate]") {
+  Multivariate p(2, {{{2, 1}, 3.0}, {{2, 2}, 7.0}, {{2, 3}, 14.0}});
+  Multivariate expected(2, {{{0, 1}, 12.0}, {{0, 2}, 28.0}, {{0, 3}, 56.0}});
+  REQUIRE_THAT(p.evaluate(0, 2.0), Eq(expected));
+}
+
+TEST_CASE("Test multivariate substitution", "[multivariate]") {
+  Multivariate x = Multivariate::variable(2, 0);
+  Multivariate y = Multivariate::variable(2, 1);
+  Multivariate p = x * x * y;
+  Multivariate expected(2, {{{0, 1}, 1.0}, {{0, 2}, 2.0}, {{0, 3}, 1.0}});
+  REQUIRE_THAT(p.substitute(0, y + Multivariate::constant(2, 1.0)),
+               Eq(expected));
+}
+
+TEST_CASE("Test multivariate integration", "[multivariate]") {
+  Multivariate p(2, {{{1, 1}, 2.0}, {{0, 2}, 3.0}});
+  Multivariate expected(2, {{{2, 1}, 1.0}, {{1, 2}, 3.0}});
+  REQUIRE_THAT(p.integrate(0), Eq(expected));
+
+  p.integrate_inplace(0);
+  REQUIRE_THAT(p, Eq(expected));
+}
+
+TEST_CASE("Test multivariate definite integration with variable bound",
+          "[multivariate]") {
+  Multivariate s = Multivariate::variable(2, 0);
+  Multivariate t = Multivariate::variable(2, 1);
+  Multivariate zero(2);
+  Multivariate expected(2, {{{0, 2}, 0.5}});
+  REQUIRE_THAT(s.integrate(0, zero, t), Eq(expected));
+}
+
+TEST_CASE("Test multivariate integration outward rounding", "[multivariate]") {
+  Multivariate p(1, {{{2}, 1.0}});
+  Interval third = p.integrate(0).coef({3});
+  REQUIRE(third.lower() < third.upper());
+}
+
+TEST_CASE("Test multivariate truncation by total degree", "[multivariate]") {
+  Multivariate p(2,
+                 {{{0, 0}, 1.0}, {{1, 0}, 2.0}, {{1, 1}, 3.0}, {{0, 3}, 4.0}});
+  Multivariate expected(2, {{{0, 0}, 1.0}, {{1, 0}, 2.0}, {{1, 1}, 3.0}});
+  REQUIRE_THAT(p.truncate(2), Eq(expected));
+  REQUIRE(p.degree() == 3);
+
+  p.truncate_inplace(2);
+  REQUIRE_THAT(p, Eq(expected));
+  REQUIRE(p.degree() == 2);
+}
+
+TEST_CASE("Test multivariate picard iteration for TMFC paper example",
+          "[multivariate][picard]") {
+  Multivariate one = Multivariate::constant(1, 1.0);
+  Multivariate g(1);
+  for (int i = 0; i < 4; i++) {
+    g = (one + g * g).integrate(0).truncate(3);
+  }
+  Multivariate expected(1, {{{1}, 1.0}, {{3}, 1.0 / 3.0}});
+  REQUIRE_THAT(g, Eq(expected));
+}

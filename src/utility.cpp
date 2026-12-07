@@ -1,6 +1,7 @@
 #include "utility.hpp"
 #include <cmath>
 #include <taylorflow/Interval.hpp>
+#include <taylorflow/Multivariate.hpp>
 #include <taylorflow/Polynomial.hpp>
 
 namespace taylorflow {
@@ -17,6 +18,23 @@ bool peq(const Polynomial &a, const Polynomial &b) {
   }
   for (size_t i = 0; i < a.degree(); i++) {
     if (!ieq(a.coef(i), b.coef(i))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool meq(const Multivariate &a, const Multivariate &b) {
+  if (a.variables() != b.variables()) {
+    return false;
+  }
+  for (const auto &[m, c] : a) {
+    if (!ieq(c, b.coef(m))) {
+      return false;
+    }
+  }
+  for (const auto &[m, c] : b) {
+    if (!ieq(a.coef(m), c)) {
       return false;
     }
   }

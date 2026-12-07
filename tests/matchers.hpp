@@ -15,10 +15,14 @@ inline bool approx_equal(const Interval &a, const Interval &b) {
 inline bool approx_equal(const Polynomial &a, const Polynomial &b) {
   return peq(a, b);
 }
+inline bool approx_equal(const Multivariate &a, const Multivariate &b) {
+  return meq(a, b);
+}
 
 inline std::string show(double d) { return std::to_string(d); }
 inline std::string show(const Interval &i) { return i.str(); }
 inline std::string show(const Polynomial &p) { return p.sprint(); }
+inline std::string show(const Multivariate &p) { return p.sprint(); }
 
 template <typename T> class EqMatcher : public Catch::Matchers::MatcherBase<T> {
 public:
@@ -50,6 +54,12 @@ template <> struct Catch::StringMaker<taylorflow::Interval> {
 
 template <> struct Catch::StringMaker<taylorflow::Polynomial> {
   static std::string convert(const taylorflow::Polynomial &p) {
+    return p.sprint();
+  }
+};
+
+template <> struct Catch::StringMaker<taylorflow::Multivariate> {
+  static std::string convert(const taylorflow::Multivariate &p) {
     return p.sprint();
   }
 };
