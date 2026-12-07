@@ -16,6 +16,12 @@ TEST_CASE("Test interval multiplication", "[interval]") {
   REQUIRE(ieq(i1, i3));
 }
 
+TEST_CASE("Test interval scalar division", "[interval]") {
+  Interval i1(make_pair(1.0, 2.0));
+  REQUIRE(ieq(i1 / 2.0, Interval(make_pair(0.5, 1.0))));
+  REQUIRE(ieq(i1 / -2.0, Interval(make_pair(-1.0, -0.5))));
+}
+
 TEST_CASE("Test interval addition", "[interval]") {
   Interval i1(make_pair(-7.0, 33.0));
   Interval i2(make_pair(14.0, 107.0));

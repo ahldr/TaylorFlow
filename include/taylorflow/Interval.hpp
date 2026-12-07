@@ -16,9 +16,9 @@ public:
     this->m_upper_bound = single_bound;
   };
   explicit Interval(double lower_bound, double upper_bound)
-      : m_lower_bound(lower_bound), m_upper_bound(upper_bound){};
+      : m_lower_bound(lower_bound), m_upper_bound(upper_bound) {};
   explicit Interval(std::pair<double, double> interval)
-      : m_lower_bound(interval.first), m_upper_bound(interval.second){};
+      : m_lower_bound(interval.first), m_upper_bound(interval.second) {};
   explicit Interval();
 
   Interval operator+(const Interval &other) const {
@@ -33,7 +33,7 @@ public:
   Interval operator*(const Interval &other) const;
   Interval operator*(const double scalar) const;
   Interval operator/(const double scalar) const {
-    return *this * 1.0 / scalar;
+    return (*this * 1.0) / scalar;
   };
 
   void operator*=(const double scalar);
