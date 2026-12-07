@@ -32,6 +32,8 @@
 *.app
 /build/
 .cache
+.direnv/
+/eval/
 
 # Markdown
 *.md
