@@ -1,11 +1,11 @@
 #include "utility.hpp"
-#include <taylorflow/Interval.hpp>
-#include <taylorflow/Polynomial.hpp>
 #include <algorithm>
 #include <cstdio>
 #include <iostream>
 #include <iterator>
 #include <string>
+#include <taylorflow/Interval.hpp>
+#include <taylorflow/Polynomial.hpp>
 #include <utility>
 using namespace std;
 
@@ -22,7 +22,7 @@ Interval Polynomial::evaluate(double point) const {
       acc += m_coefficients[i] * powl(point, i);
     }
     for (size_t i = 1; i < m_coefficients.size(); i += 2) {
-      acc += m_coefficients[i].flip() * powl(point, i);
+      acc += m_coefficients[i] * powl(point, i);
     }
   }
   return acc;

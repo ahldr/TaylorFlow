@@ -1,4 +1,4 @@
-#include "utility.hpp"
+#include "matchers.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators_all.hpp>
 #include <taylorflow/Polynomial.hpp>
@@ -29,5 +29,5 @@ TEST_CASE("Test picard iteration for TMFC paper example", "[picard]") {
   Polynomial p_F_picard = picard_iteration(p_F, Interval(0), 3);
   Polynomial p_F_picard_expected(
       Polynomial(vector<Interval>{0, 1, 0, 1.0 / 3.0}));
-  REQUIRE(peq(p_F_picard_expected, p_F_picard));
+  REQUIRE_THAT(p_F_picard, Eq(p_F_picard_expected));
 }

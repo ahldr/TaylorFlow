@@ -1,6 +1,6 @@
-#include <taylorflow/Interval.hpp>
 #include <algorithm>
 #include <stdio.h>
+#include <taylorflow/Interval.hpp>
 using namespace std;
 
 #define MULT_IDENTITY_INTERVAL Interval(1.0)
@@ -16,6 +16,11 @@ string Interval::str() const {
            "]";
 };
 
+Interval::Interval() {
+  m_lower_bound = 0.0;
+  m_upper_bound = 0.0;
+}
+
 Interval Interval::operator*(const Interval &other) const {
   double a = m_lower_bound * other.m_lower_bound;
   double b = m_lower_bound * other.m_upper_bound;
@@ -26,20 +31,21 @@ Interval Interval::operator*(const Interval &other) const {
   return Interval(lower_bound, upper_bound);
 }
 
-Interval::Interval() {
-  m_lower_bound = 0.0;
-  m_upper_bound = 0.0;
-}
-
 Interval Interval::operator*(const double scalar) const {
   double new_lower_bound = scalar * m_lower_bound;
   double new_upper_bound = scalar * m_upper_bound;
-  return Interval(new_lower_bound, new_upper_bound);
+  return scalar < 0.0 ? Interval(new_upper_bound, new_lower_bound)
+                      : Interval(new_lower_bound, new_upper_bound);
 }
 
 void Interval::operator*=(const double scalar) {
   m_lower_bound *= scalar;
   m_upper_bound *= scalar;
+  if (scalar < 0.0) {
+    double tmp = this->m_lower_bound;
+    this->m_lower_bound = m_upper_bound;
+    this->m_upper_bound = tmp;
+  }
 }
 
 void Interval::operator*=(const Interval &other) {
