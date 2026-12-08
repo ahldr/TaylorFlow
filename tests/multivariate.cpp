@@ -261,3 +261,18 @@ TEST_CASE("Test multivariate parsing encloses decimal constants",
 
   REQUIRE(Multivariate::parse("2*x", names).coef({1, 0}) == Interval(2.0));
 }
+
+TEST_CASE("Test multivariate append variable", "[multivariate]") {
+  Multivariate p = Multivariate::parse("1 + 2*x - x*y^2", {"x", "y"});
+  Multivariate appended = p.append_variable();
+  REQUIRE(appended.variables() == 3);
+  REQUIRE(appended.terms() == p.terms());
+  REQUIRE_THAT(appended,
+               Eq(Multivariate::parse("1 + 2*x - x*y^2", {"x", "y", "t"})));
+  REQUIRE_THAT(appended * Multivariate::variable(3, 2),
+               Eq(Multivariate::parse("t + 2*x*t - x*y^2*t", {"x", "y", "t"})));
+
+  Multivariate zero = Multivariate(0).append_variable();
+  REQUIRE(zero.variables() == 1);
+  REQUIRE(zero.terms() == 0);
+}

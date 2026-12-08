@@ -313,6 +313,16 @@ Multivariate Multivariate::pow(unsigned int n) const {
   return result;
 }
 
+Multivariate Multivariate::append_variable() const {
+  Multivariate result = Multivariate(m_variables + 1);
+  for (const auto &[m, c] : m_terms) {
+    Monomial extended = m;
+    extended.push_back(0);
+    result.m_terms.emplace_hint(result.m_terms.end(), extended, c);
+  }
+  return result;
+}
+
 void Multivariate::print() const { cout << sprint() << endl; }
 
 string Multivariate::sprint() const {

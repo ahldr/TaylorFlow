@@ -56,6 +56,8 @@ public:
 
   Multivariate pow(unsigned int n) const;
 
+  Multivariate append_variable() const;
+
   void print() const;
   std::string sprint() const;
 
