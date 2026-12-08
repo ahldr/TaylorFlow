@@ -1,3 +1,4 @@
+#include "taylorflow/Interval.hpp"
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -135,6 +136,13 @@ Model Model::operator-(const Interval &scalar) const {
 Model Model::operator*(const Interval &scalar) const {
   Model result(*this);
   result *= scalar;
+  return result;
+}
+
+Model Model::append_variable(const Interval &interval) const {
+  Model result(*this);
+  result.m_polynomial = m_polynomial.append_variable();
+  result.m_domain.push_back(interval);
   return result;
 }
 

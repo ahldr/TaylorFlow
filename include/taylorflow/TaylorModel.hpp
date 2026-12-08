@@ -42,6 +42,8 @@ public:
   Model operator-(const Interval &scalar) const;
   Model operator*(const Interval &scalar) const;
 
+  Model append_variable(const Interval &domain) const;
+
 private:
   void check_compatible(const Model &other) const;
   void truncate_inplace();

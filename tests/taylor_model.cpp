@@ -220,3 +220,21 @@ TEST_CASE("Test vector field with time state", "[taylormodel][vectorfield]") {
   REQUIRE_THAT(result[1].polynomial(), Eq(Multivariate::constant(3, 1.0)));
   REQUIRE_THAT(result[1].remainder(), Eq(Interval(0.0)));
 }
+
+TEST_CASE("Test taylor model append variable", "[taylormodel]") {
+  Model m = variable(0, 3, Interval(-0.1, 0.1)) * variable(1, 3);
+  Model appended = m.append_variable(Interval(0.0, 0.5));
+  REQUIRE_THAT(appended.polynomial(),
+               Eq(Multivariate(4, {{{1, 1, 0, 0}, 1.0}})));
+  REQUIRE_THAT(appended.remainder(), Eq(m.remainder()));
+  REQUIRE(appended.domain().size() == 4);
+  REQUIRE(appended.domain().back() == Interval(0.0, 0.5));
+  REQUIRE(appended.order() == 3);
+  REQUIRE_THAT(appended.bound(), Eq(m.bound()));
+
+  Model integrated = appended.integrate(3);
+  REQUIRE_THAT(integrated.polynomial(),
+               Eq(Multivariate(4, {{{1, 1, 0, 1}, 1.0}})));
+  REQUIRE_THAT(integrated.remainder(), Eq(Interval(-0.05, 0.05)));
+  REQUIRE_NOTHROW(appended + Model::zero(appended.domain(), 3));
+}
