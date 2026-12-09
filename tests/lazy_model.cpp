@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <stdexcept>
 #include <string>
+#include <taylorflow/Integrator.hpp>
 #include <taylorflow/LazyModel.hpp>
 #include <taylorflow/TaylorModel.hpp>
 #include <taylorflow/VectorField.hpp>
@@ -35,15 +36,6 @@ auto robertson = [](const auto &x) {
 auto lotka_volterra = [](const auto &x) {
   return vector{2.0 * x[1] - x[0] * x[1], 0.5 * x[0] * x[1] - x[1]};
 };
-
-template <typename T>
-vector<T> picard(const vector<T> &initial, const vector<T> &current) {
-  vector<T> derivative = lotka_volterra(current);
-  vector<T> next;
-  for (size_t i = 0; i < current.size(); i++)
-    next.push_back(initial[i] + derivative[i].integrate(2));
-  return next;
-}
 
 } // namespace
 
@@ -134,7 +126,7 @@ TEST_CASE("Test partial picard iteration only refines remainders",
   vector<Model> current = initial;
   for (unsigned int i = 0; i <= order + 1; i++) {
     vector<Model> iterate;
-    for (const Model &m : picard(initial, current))
+    for (const Model &m : picard(lotka_volterra, initial, current, 2))
       iterate.push_back(Model(m.polynomial(), 0.0, domain, order));
     current = iterate;
   }
@@ -144,7 +136,8 @@ TEST_CASE("Test partial picard iteration only refines remainders",
     lazy_initial.emplace_back(initial[i]);
     lazy_current.emplace_back(current[i]);
   }
-  vector<LazyModel> next = picard(lazy_initial, lazy_current);
+  vector<LazyModel> next =
+      picard(lotka_volterra, lazy_initial, lazy_current, 2);
   auto polynomial_evaluations = [&next]() {
     return next[0].polynomial().evaluations() +
            next[1].polynomial().evaluations();
@@ -177,7 +170,7 @@ TEST_CASE("Test partial picard iteration only refines remainders",
   vector<Model> eager_current;
   for (const Model &m : current)
     eager_current.push_back(Model(m.polynomial(), candidate, domain, order));
-  vector<Model> eager_next = picard(initial, eager_current);
+  vector<Model> eager_next = picard(lotka_volterra, initial, eager_current, 2);
   for (size_t i = 0; i < 2; i++)
     require_same(next[i], eager_next[i]);
 }

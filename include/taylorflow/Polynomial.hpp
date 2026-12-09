@@ -10,10 +10,10 @@ namespace taylorflow {
 
 class Polynomial {
 public:
-  explicit Polynomial(){};
+  explicit Polynomial() {};
   explicit Polynomial(const std::vector<double> &coeffs);
   explicit Polynomial(const std::vector<Interval> &coeffs)
-      : m_coefficients(std::move(coeffs)){};
+      : m_coefficients(std::move(coeffs)) {};
   explicit Polynomial(const std::vector<std::pair<double, double>> &coeffs);
 
   Interval evaluate(double point) const;
@@ -47,8 +47,6 @@ public:
     return result;
   }
   Polynomial operator*(const Polynomial &rhs) const;
-
-  Polynomial picard(Polynomial g_i) const;
 
 private:
   std::vector<Interval> m_coefficients;
