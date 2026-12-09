@@ -6,7 +6,8 @@
 namespace taylorflow {
 
 struct Settings {
-  unsigned int order = 4;
+  unsigned int order_t = 8;
+  unsigned int order_q = 2;
   double abstol = 1e-10;
   size_t max_steps = 2000;
   bool shrink_wrap = true;

@@ -24,25 +24,28 @@ Flowpipe solve(const F &f, const std::vector<Model> &initial, double horizon,
     throw std::invalid_argument("horizon must be positive");
 
   Flowpipe flowpipe;
-  std::vector<Model> current = initial;
+  std::vector<Model> current;
+  for (const Model &m : initial)
+    current.emplace_back(m.polynomial(), m.remainder(), m.domain(),
+                         Order(settings.order_q));
   const size_t time = initial[0].domain().size();
   double t = 0.0;
 
   while (t < horizon && flowpipe.size() < settings.max_steps) {
     std::vector<Model> probe;
     for (const Model &m : current)
-      probe.push_back(m.append_variable(Interval(0.0, 1.0)));
+      probe.push_back(m.append_time(Interval(0.0, 1.0), settings.order_t));
     const double step =
-        propose_step(picard_polynomial(f, probe, time, settings.order), time,
-                     settings.order, settings.abstol);
+        propose_step(picard_polynomial(f, probe, time, settings.order_t), time,
+                     settings.order_t, settings.abstol);
     const double remaining = horizon - t;
     double h = remaining <= step * (1.0 + 1e-9) ? remaining : step;
     Step result{{}, false};
     for (unsigned int i = 0; i <= halvings && !result.validated; i++) {
       std::vector<Model> lifted;
       for (const Model &m : current)
-        lifted.push_back(m.append_variable(Interval(0.0, h)));
-      result = validated_step(f, lifted, time, settings.order);
+        lifted.push_back(m.append_time(Interval(0.0, h), settings.order_t));
+      result = validated_step(f, lifted, time, settings.order_t);
       if (!result.validated)
         h /= 2.0;
     }

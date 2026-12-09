@@ -12,7 +12,7 @@ LazyModel::LazyModel(const Model &model)
                 model.order()) {}
 
 LazyModel::LazyModel(Lazy<Multivariate> polynomial, Lazy<Interval> remainder,
-                     vector<Interval> domain, unsigned int order)
+                     vector<Interval> domain, Order order)
     : m_domain(std::move(domain)), m_order(order),
       m_polynomial(std::move(polynomial)), m_remainder(std::move(remainder)),
       m_polynomial_bound(defer(

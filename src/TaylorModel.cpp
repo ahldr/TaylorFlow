@@ -10,7 +10,7 @@ using namespace std;
 namespace taylorflow {
 
 Model::Model(Multivariate polynomial, Interval remainder,
-             vector<Interval> domain, unsigned int order)
+             vector<Interval> domain, Order order)
     : m_polynomial(std::move(polynomial)), m_remainder(remainder),
       m_domain(std::move(domain)), m_order(order) {
   if (m_domain.size() != m_polynomial.variables())
@@ -18,7 +18,7 @@ Model::Model(Multivariate polynomial, Interval remainder,
   truncate_inplace();
 }
 
-Model Model::zero(vector<Interval> domain, unsigned int order) {
+Model Model::zero(vector<Interval> domain, Order order) {
   size_t variables = domain.size();
   return Model(Multivariate(variables), Interval(0.0), std::move(domain),
                order);
@@ -42,7 +42,7 @@ void Model::check_compatible(const Model &other) const {
 }
 
 void Model::truncate_inplace() {
-  if (m_polynomial.degree() <= m_order)
+  if (!m_order.time_variable && m_polynomial.degree() <= m_order.space)
     return;
   auto [low, high] = m_polynomial.split(m_order);
   m_remainder += high.evaluate(m_domain);
@@ -146,6 +146,15 @@ Model Model::append_variable(const Interval &interval) const {
   return result;
 }
 
+Model Model::append_time(const Interval &interval, unsigned int order) const {
+  if (m_order.time_variable)
+    throw invalid_argument("taylor model already has a time variable");
+  Model result = append_variable(interval);
+  result.m_order = Order(m_order.space, order, m_domain.size());
+  result.truncate_inplace();
+  return result;
+}
+
 Model Model::evaluate_last(const Interval &value) const {
   if (m_domain.empty())
     throw out_of_range("no variable to evaluate");
@@ -155,6 +164,8 @@ Model Model::evaluate_last(const Interval &value) const {
   result.m_polynomial =
       m_polynomial.evaluate(m_domain.size() - 1, value).drop_variable();
   result.m_domain.pop_back();
+  if (m_order.time_variable == result.m_domain.size())
+    result.m_order = Order(m_order.space);
   return result;
 }
 

@@ -20,14 +20,16 @@ ReachSet reach_set(size_t dimension, double start, double end) {
 
 TEST_CASE("Test settings accept valid values", "[settings]") {
   REQUIRE_NOTHROW(Settings{}.validate());
-  REQUIRE_NOTHROW(Settings{1, 1e-3, 1}.validate());
+  REQUIRE_NOTHROW(Settings{1, 1, 1e-3, 1}.validate());
 }
 
 TEST_CASE("Test settings reject invalid values", "[settings]") {
-  REQUIRE_THROWS_AS((Settings{0, 1e-10, 2000}.validate()), invalid_argument);
-  REQUIRE_THROWS_AS((Settings{4, 0.0, 2000}.validate()), invalid_argument);
-  REQUIRE_THROWS_AS((Settings{4, -1e-10, 2000}.validate()), invalid_argument);
-  REQUIRE_THROWS_AS((Settings{4, 1e-10, 0}.validate()), invalid_argument);
+  REQUIRE_THROWS_AS((Settings{0, 2, 1e-10, 2000}.validate()), invalid_argument);
+  REQUIRE_THROWS_AS((Settings{8, 0, 1e-10, 2000}.validate()), invalid_argument);
+  REQUIRE_THROWS_AS((Settings{8, 2, 0.0, 2000}.validate()), invalid_argument);
+  REQUIRE_THROWS_AS((Settings{8, 2, -1e-10, 2000}.validate()),
+                    invalid_argument);
+  REQUIRE_THROWS_AS((Settings{8, 2, 1e-10, 0}.validate()), invalid_argument);
 }
 
 TEST_CASE("Test empty flowpipe", "[flowpipe]") {

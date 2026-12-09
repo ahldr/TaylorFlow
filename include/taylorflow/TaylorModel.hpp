@@ -11,14 +11,14 @@ namespace taylorflow {
 class Model {
 public:
   explicit Model(Multivariate polynomial, Interval remainder,
-                 std::vector<Interval> domain, unsigned int order);
+                 std::vector<Interval> domain, Order order);
 
-  static Model zero(std::vector<Interval> domain, unsigned int order);
+  static Model zero(std::vector<Interval> domain, Order order);
 
   const Multivariate &polynomial() const { return m_polynomial; }
   const Interval &remainder() const { return m_remainder; }
   const std::vector<Interval> &domain() const { return m_domain; }
-  unsigned int order() const { return m_order; }
+  const Order &order() const { return m_order; }
 
   Interval bound() const;
 
@@ -43,6 +43,7 @@ public:
   Model operator*(const Interval &scalar) const;
 
   Model append_variable(const Interval &domain) const;
+  Model append_time(const Interval &domain, unsigned int order) const;
   Model evaluate_last(const Interval &value) const;
 
 private:
@@ -52,7 +53,7 @@ private:
   Multivariate m_polynomial;
   Interval m_remainder;
   std::vector<Interval> m_domain;
-  unsigned int m_order;
+  Order m_order;
 };
 
 Model operator+(const Interval &lhs, const Model &rhs);

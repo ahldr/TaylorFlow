@@ -100,7 +100,7 @@ TEST_CASE("Test shrink wrap tightens exponential decay", "[shrinkwrap]") {
   Settings settings;
   settings.abstol = 1e-4;
   vector<Model> initial =
-      Hyperrectangle::from_bounds({0.9}, {1.1}).to_models(settings.order);
+      Hyperrectangle::from_bounds({0.9}, {1.1}).to_models(settings.order_q);
 
   Flowpipe wrapped = solve(exponential_decay, initial, 10.0, settings);
   settings.shrink_wrap = false;
@@ -114,10 +114,10 @@ TEST_CASE("Test shrink wrap tightens exponential decay", "[shrinkwrap]") {
 
 TEST_CASE("Test shrink wrap keeps rotation from growing", "[shrinkwrap]") {
   Settings settings;
-  settings.order = 3;
+  settings.order_t = 3;
   settings.abstol = 1e-4;
   vector<Model> initial = Hyperrectangle::from_bounds({0.9, -0.1}, {1.1, 0.1})
-                              .to_models(settings.order);
+                              .to_models(settings.order_q);
 
   Flowpipe wrapped = solve(rotation, initial, 6.0, settings);
   settings.shrink_wrap = false;

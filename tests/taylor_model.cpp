@@ -251,3 +251,27 @@ TEST_CASE("Test taylor model evaluate last variable", "[taylormodel]") {
   REQUIRE(evaluated.order() == 3);
   REQUIRE_THROWS_AS(x.evaluate_last(Interval(1.0)), invalid_argument);
 }
+
+TEST_CASE("Test taylor model append time truncates by time order",
+          "[taylormodel]") {
+  Model x = variable(0, 1);
+  Model lifted = x.append_time(Interval(0.0, 0.5), 3);
+  REQUIRE(lifted.order() == Order(1, 3, 3));
+
+  Model t(Multivariate::variable(4, 3), Interval(0.0), lifted.domain(),
+          lifted.order());
+  Model kept = lifted * t * t * t;
+  REQUIRE_THAT(kept.polynomial(), Eq(Multivariate(4, {{{1, 0, 0, 3}, 1.0}})));
+  REQUIRE_THAT(kept.remainder(), Eq(Interval(0.0)));
+
+  Model dropped = kept.integrate(3);
+  REQUIRE(dropped.polynomial().terms() == 0);
+  REQUIRE_THAT(dropped.remainder(), Eq(Interval(-0.015625, 0.015625)));
+
+  Model squared = lifted * lifted;
+  REQUIRE(squared.polynomial().terms() == 0);
+
+  REQUIRE(kept.evaluate_last(Interval(0.5)).order() == Order(1));
+  REQUIRE_THROWS_AS(lifted.append_time(Interval(0.0, 1.0), 3),
+                    invalid_argument);
+}
