@@ -238,3 +238,16 @@ TEST_CASE("Test taylor model append variable", "[taylormodel]") {
   REQUIRE_THAT(integrated.remainder(), Eq(Interval(-0.05, 0.05)));
   REQUIRE_NOTHROW(appended + Model::zero(appended.domain(), 3));
 }
+
+TEST_CASE("Test taylor model evaluate last variable", "[taylormodel]") {
+  Model m = variable(0, 3, Interval(-0.1, 0.1)).append_variable(
+      Interval(0.0, 0.5));
+  Model x = m + m.integrate(3);
+  Model evaluated = x.evaluate_last(Interval(0.5));
+  REQUIRE_THAT(evaluated.polynomial(),
+               Eq(Multivariate(3, {{{1, 0, 0}, 1.5}})));
+  REQUIRE_THAT(evaluated.remainder(), Eq(x.remainder()));
+  REQUIRE(evaluated.domain().size() == 3);
+  REQUIRE(evaluated.order() == 3);
+  REQUIRE_THROWS_AS(x.evaluate_last(Interval(1.0)), invalid_argument);
+}

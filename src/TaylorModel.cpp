@@ -146,6 +146,18 @@ Model Model::append_variable(const Interval &interval) const {
   return result;
 }
 
+Model Model::evaluate_last(const Interval &value) const {
+  if (m_domain.empty())
+    throw out_of_range("no variable to evaluate");
+  if (!m_domain.back().contains(value))
+    throw invalid_argument("value outside of domain");
+  Model result(*this);
+  result.m_polynomial =
+      m_polynomial.evaluate(m_domain.size() - 1, value).drop_variable();
+  result.m_domain.pop_back();
+  return result;
+}
+
 Model operator+(const Interval &lhs, const Model &rhs) { return rhs + lhs; }
 
 Model operator-(const Interval &lhs, const Model &rhs) { return -rhs + lhs; }

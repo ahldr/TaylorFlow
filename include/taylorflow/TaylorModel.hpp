@@ -43,6 +43,7 @@ public:
   Model operator*(const Interval &scalar) const;
 
   Model append_variable(const Interval &domain) const;
+  Model evaluate_last(const Interval &value) const;
 
 private:
   void check_compatible(const Model &other) const;
