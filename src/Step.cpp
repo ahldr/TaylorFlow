@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <taylorflow/Step.hpp>
 using namespace std;
 
@@ -48,6 +50,30 @@ vector<Interval> intersect(const vector<Interval> &lhs,
     result.push_back(Interval(max(lhs[i].lower(), rhs[i].lower()),
                               min(lhs[i].upper(), rhs[i].upper())));
   return result;
+}
+
+double propose_step(const vector<Model> &polynomials, size_t time,
+                    unsigned int order, double abstol) {
+  double h = numeric_limits<double>::infinity();
+  for (unsigned int j = max(order, 2u) - 1; j <= order; j++) {
+    double norm = 0.0;
+    for (const Model &m : polynomials) {
+      Interval coefficient(0.0);
+      for (const auto &[monomial, c] : m.polynomial()) {
+        if (monomial[time] != j)
+          continue;
+        Interval term = c;
+        for (size_t v = 0; v < monomial.size(); v++)
+          if (v != time)
+            term *= Interval::pow(m.domain()[v], monomial[v]);
+        coefficient += term;
+      }
+      norm = max({norm, abs(coefficient.lower()), abs(coefficient.upper())});
+    }
+    if (norm > 0.0)
+      h = min(h, pow(abstol / norm, 1.0 / j));
+  }
+  return 0.9 * h;
 }
 
 } // namespace taylorflow

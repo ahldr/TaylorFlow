@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
 #include <taylorflow/Hyperrectangle.hpp>
@@ -19,10 +20,11 @@ vector<Model> initial(unsigned int order) {
 
 TEST_CASE("Test solve encloses exponential decay", "[solve]") {
   Settings settings;
+  settings.abstol = 1e-6;
   Flowpipe flowpipe =
-      solve(exponential_decay, initial(settings.order), 1.0, 0.1, settings);
+      solve(exponential_decay, initial(settings.order), 1.0, settings);
 
-  REQUIRE(flowpipe.size() == 10);
+  REQUIRE(flowpipe.size() > 1);
   REQUIRE(flowpipe.time_span().lower() == 0.0);
   REQUIRE(flowpipe.time_span().upper() == 1.0);
 
@@ -42,8 +44,9 @@ TEST_CASE("Test solve encloses exponential decay", "[solve]") {
 
 TEST_CASE("Test solve halves rejected steps", "[solve]") {
   Settings settings;
+  settings.abstol = 1.0;
   Flowpipe flowpipe =
-      solve(exponential_decay, initial(settings.order), 1.0, 1.5, settings);
+      solve(exponential_decay, initial(settings.order), 3.0, settings);
   REQUIRE(flowpipe.size() > 1);
   for (const ReachSet &set : flowpipe)
     REQUIRE(set.time.width() < 1.0);
@@ -53,6 +56,21 @@ TEST_CASE("Test solve stops at max steps", "[solve]") {
   Settings settings;
   settings.max_steps = 3;
   Flowpipe flowpipe =
-      solve(exponential_decay, initial(settings.order), 1.0, 0.1, settings);
+      solve(exponential_decay, initial(settings.order), 1.0, settings);
   REQUIRE(flowpipe.size() == 3);
+}
+
+TEST_CASE("Test propose step follows abstol", "[solve]") {
+  const unsigned int order = 4;
+  vector<Model> lifted;
+  for (const Model &m : initial(order))
+    lifted.push_back(m.append_variable(Interval(0.0, 1.0)));
+  vector<Model> p = picard_polynomial(exponential_decay, lifted, 1, order);
+
+  const double abstol = 1e-6;
+  double expected = 0.9 * min(pow(abstol * 6.0 / 1.1, 1.0 / 3.0),
+                              pow(abstol * 24.0, 1.0 / 4.0));
+  REQUIRE(std::abs(propose_step(p, 1, order, abstol) - expected) <
+          1e-9 * expected);
+  REQUIRE(propose_step(p, 1, order, 1e-10) < propose_step(p, 1, order, abstol));
 }

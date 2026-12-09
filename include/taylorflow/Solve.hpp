@@ -15,13 +15,12 @@ namespace taylorflow {
 
 template <VectorField F>
 Flowpipe solve(const F &f, const std::vector<Model> &initial, double horizon,
-               double step, const Settings &settings,
-               unsigned int halvings = 20) {
+               const Settings &settings, unsigned int halvings = 20) {
   settings.validate();
   if (initial.empty())
     throw std::invalid_argument("initial set cannot be empty");
-  if (!(horizon > 0.0) || !(step > 0.0))
-    throw std::invalid_argument("horizon and step must be positive");
+  if (!(horizon > 0.0))
+    throw std::invalid_argument("horizon must be positive");
 
   Flowpipe flowpipe;
   std::vector<Model> current = initial;
@@ -29,6 +28,12 @@ Flowpipe solve(const F &f, const std::vector<Model> &initial, double horizon,
   double t = 0.0;
 
   while (t < horizon && flowpipe.size() < settings.max_steps) {
+    std::vector<Model> probe;
+    for (const Model &m : current)
+      probe.push_back(m.append_variable(Interval(0.0, 1.0)));
+    const double step =
+        propose_step(picard_polynomial(f, probe, time, settings.order), time,
+                     settings.order, settings.abstol);
     const double remaining = horizon - t;
     double h = remaining <= step * (1.0 + 1e-9) ? remaining : step;
     Step result{{}, false};
