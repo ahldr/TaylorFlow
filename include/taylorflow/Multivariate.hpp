@@ -2,7 +2,9 @@
 #define TAYLORFLOW_MULTIVARIATE_H_
 
 #include "Interval.hpp"
+#include <cstddef>
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -16,6 +18,19 @@ struct GradedLex {
 };
 
 unsigned int total_degree(const Monomial &m);
+
+struct Order {
+  Order(unsigned int space) : space(space) {}
+  Order(unsigned int space, unsigned int time, size_t time_variable)
+      : space(space), time(time), time_variable(time_variable) {}
+
+  unsigned int space;
+  unsigned int time = 0;
+  std::optional<size_t> time_variable;
+
+  bool keeps(const Monomial &m) const;
+  bool operator==(const Order &other) const = default;
+};
 
 class Multivariate {
 public:
@@ -53,6 +68,7 @@ public:
   Multivariate truncate(unsigned int order) const;
   void truncate_inplace(unsigned int order);
   std::pair<Multivariate, Multivariate> split(unsigned int order) const;
+  std::pair<Multivariate, Multivariate> split(const Order &order) const;
 
   Multivariate pow(unsigned int n) const;
 

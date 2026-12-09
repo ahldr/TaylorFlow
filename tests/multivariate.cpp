@@ -284,3 +284,23 @@ TEST_CASE("Test multivariate drop variable", "[multivariate]") {
                     invalid_argument);
   REQUIRE_THROWS_AS(Multivariate(0).drop_variable(), out_of_range);
 }
+
+TEST_CASE("Test multivariate split by time and spatial order",
+          "[multivariate]") {
+  const vector<string> names{"x", "y", "t"};
+  Multivariate p =
+      Multivariate::parse("1 + x + x*y + x*t^3 + x*y*t + t^4", names);
+
+  REQUIRE_THAT(p.split(Order(2)).first,
+               Eq(Multivariate::parse("1 + x + x*y", names)));
+
+  auto [low, high] = p.split(Order(1, 3, 2));
+  REQUIRE_THAT(low, Eq(Multivariate::parse("1 + x + x*t^3", names)));
+  REQUIRE_THAT(high, Eq(Multivariate::parse("x*y + x*y*t + t^4", names)));
+
+  REQUIRE(Order(1, 3, 2).keeps({1, 0, 3}));
+  REQUIRE_FALSE(Order(1, 3, 2).keeps({0, 0, 4}));
+  REQUIRE_FALSE(Order(1, 3, 2).keeps({1, 1, 0}));
+  REQUIRE(Order(4).keeps({1, 0, 3}));
+  REQUIRE_FALSE(Order(3).keeps({1, 0, 3}));
+}

@@ -313,6 +313,26 @@ Multivariate Multivariate::pow(unsigned int n) const {
   return result;
 }
 
+pair<Multivariate, Multivariate> Multivariate::split(const Order &order) const {
+  Multivariate low(m_variables);
+  Multivariate high(m_variables);
+  for (const auto &[m, c] : m_terms) {
+    if (order.keeps(m))
+      low.m_terms.emplace_hint(low.m_terms.end(), m, c);
+    else
+      high.m_terms.emplace_hint(high.m_terms.end(), m, c);
+  }
+  return {std::move(low), std::move(high)};
+}
+
+bool Order::keeps(const Monomial &m) const {
+  unsigned int degree = total_degree(m);
+  if (!time_variable)
+    return degree <= space;
+  unsigned int t = m[*time_variable];
+  return t <= time && degree - t <= space;
+}
+
 Multivariate Multivariate::append_variable() const {
   Multivariate result = Multivariate(m_variables + 1);
   for (const auto &[m, c] : m_terms) {
