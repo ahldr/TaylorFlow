@@ -16,6 +16,30 @@ vector<Model> initial(unsigned int order) {
   return Hyperrectangle::from_bounds({0.9}, {1.1}).to_models(order);
 }
 
+auto lotka_volterra = [](const auto &x) {
+  return vector{1.5 * x[0] - x[0] * x[1], x[0] * x[1] - 3.0 * x[1]};
+};
+
+vector<double> lotka_volterra_rk4(vector<double> x, double duration) {
+  auto f = [](const vector<double> &v) {
+    return vector<double>{1.5 * v[0] - v[0] * v[1], v[0] * v[1] - 3.0 * v[1]};
+  };
+  auto shift = [](const vector<double> &v, const vector<double> &k, double s) {
+    return vector<double>{v[0] + s * k[0], v[1] + s * k[1]};
+  };
+  size_t n = max<size_t>(1, static_cast<size_t>(ceil(duration / 1e-4)));
+  double dt = duration / n;
+  for (size_t i = 0; i < n; i++) {
+    vector<double> k1 = f(x);
+    vector<double> k2 = f(shift(x, k1, dt / 2));
+    vector<double> k3 = f(shift(x, k2, dt / 2));
+    vector<double> k4 = f(shift(x, k3, dt));
+    for (size_t j = 0; j < 2; j++)
+      x[j] += dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]);
+  }
+  return x;
+}
+
 } // namespace
 
 TEST_CASE("Test solve encloses exponential decay", "[solve]") {
@@ -105,4 +129,43 @@ TEST_CASE("Test solve separates time and spatial order", "[solve]") {
           .bound();
   REQUIRE(end.contains(Interval(0.9 * exp(-3.0), 1.1 * exp(-3.0))));
   REQUIRE(end.width() < 1.01 * 0.2 * exp(-3.0));
+}
+
+TEST_CASE("Test solve encloses lotka volterra", "[solve]") {
+  Settings settings;
+  settings.abstol = 1e-8;
+  Hyperrectangle box = Hyperrectangle::from_bounds({4.95, 1.95}, {5.05, 2.05});
+  Flowpipe flowpipe =
+      solve(lotka_volterra, box.to_models(settings.order_q), 3.0, settings);
+
+  REQUIRE(flowpipe.time_span().upper() == 3.0);
+
+  vector<vector<double>> samples;
+  for (double x : {4.95, 5.0, 5.05})
+    for (double y : {1.95, 2.0, 2.05})
+      samples.push_back({x, y});
+
+  for (const ReachSet &set : flowpipe) {
+    vector<Interval> bounds;
+    for (const Model &m : set.models)
+      bounds.push_back(m.bound());
+    double h = set.time.upper() - set.time.lower();
+    for (vector<double> &sample : samples) {
+      for (double fraction : {0.0, 0.5, 1.0}) {
+        vector<double> x = lotka_volterra_rk4(sample, fraction * h);
+        for (size_t i = 0; i < 2; i++)
+          REQUIRE(bounds[i].contains(Interval(x[i])));
+      }
+      sample = lotka_volterra_rk4(sample, h);
+    }
+  }
+
+  const ReachSet &last = flowpipe.back();
+  for (size_t i = 0; i < 2; i++) {
+    const Model &m = last.models[i];
+    Interval end = m.evaluate_last(Interval(m.domain().back().upper())).bound();
+    for (const vector<double> &sample : samples)
+      REQUIRE(end.contains(Interval(sample[i])));
+    REQUIRE(end.width() < 0.5);
+  }
 }

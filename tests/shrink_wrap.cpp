@@ -75,9 +75,22 @@ TEST_CASE("Test shrink wrap covers sheared remainder", "[shrinkwrap]") {
         }
 }
 
+TEST_CASE("Test shrink wrap covers nonlinear remainder", "[shrinkwrap]") {
+  vector<Model> wrapped =
+      shrink_wrap({model("a + 0.1*a^2", Interval(-0.01, 0.01)),
+                   model("b - 0.1*a*b", Interval(-0.01, 0.01))});
+  REQUIRE(wrapped[0].remainder() == Interval(0.0));
+  REQUIRE(wrapped[1].remainder() == Interval(0.0));
+
+  Multivariate x = wrapped[0].polynomial();
+  REQUIRE(x.evaluate({Interval(-1.0), Interval(0.0)}).upper() <= -0.91);
+  REQUIRE(x.evaluate({Interval(1.0), Interval(0.0)}).lower() >= 1.11);
+  REQUIRE(x.coef({2, 0}).lower() > 0.1);
+}
+
 TEST_CASE("Test shrink wrap falls back to carrying the remainder",
           "[shrinkwrap]") {
-  vector<Model> nonlinear{model("a + 0.1*a^2", Interval(-0.01, 0.01)),
+  vector<Model> nonlinear{model("0.1*a + a^2", Interval(-0.01, 0.01)),
                           model("b", Interval(-0.01, 0.01))};
   require_unchanged(nonlinear, shrink_wrap(nonlinear));
 

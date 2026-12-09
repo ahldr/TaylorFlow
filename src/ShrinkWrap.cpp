@@ -47,6 +47,40 @@ optional<Matrix> inverse(Matrix a) {
   return inv;
 }
 
+double nonlinear_sensitivity(const vector<Model> &models, const Matrix &inv,
+                             double rho) {
+  size_t n = models.size();
+  double extent = (Interval(1.0) + Interval(rho)).upper();
+  Interval range(-extent, extent);
+  vector<vector<Interval>> jacobian(n, vector<Interval>(n, Interval(0.0)));
+  for (size_t i = 0; i < n; i++)
+    for (const auto &[m, c] : models[i].polynomial()) {
+      if (total_degree(m) < 2)
+        continue;
+      for (size_t j = 0; j < n; j++) {
+        if (m[j] == 0)
+          continue;
+        Interval term = c * Interval(static_cast<double>(m[j]));
+        for (size_t k = 0; k < n; k++)
+          term *= Interval::pow(range, m[k] - (k == j ? 1 : 0));
+        jacobian[i][j] += term;
+      }
+    }
+
+  double norm = 0.0;
+  for (size_t i = 0; i < n; i++) {
+    Interval row(0.0);
+    for (size_t j = 0; j < n; j++) {
+      Interval entry(0.0);
+      for (size_t k = 0; k < n; k++)
+        entry += Interval(abs(inv[i][k])) * Interval(magnitude(jacobian[k][j]));
+      row += entry;
+    }
+    norm = max(norm, row.upper());
+  }
+  return norm;
+}
+
 bool unit_box(const vector<Interval> &domain) {
   for (const Interval &d : domain)
     if (d != Interval(-1.0, 1.0))
@@ -61,7 +95,7 @@ vector<Model> shrink_wrap(const vector<Model> &models) {
   if (n == 0 || models[0].domain().size() != n || !unit_box(models[0].domain()))
     return models;
   for (const Model &m : models)
-    if (m.polynomial().degree() > 1 || m.domain() != models[0].domain())
+    if (m.domain() != models[0].domain())
       return models;
 
   vector<vector<Interval>> linear(n, vector<Interval>(n, Interval(0.0)));
@@ -109,16 +143,33 @@ vector<Model> shrink_wrap(const vector<Model> &models) {
       row += Interval(abs(inv[i][j])) * radius[j];
     spread = max(spread, row.upper());
   }
-  Interval epsilon = Interval(spread) / contraction.lower();
-  Interval scale(Interval(1.0) + Interval(epsilon.upper()));
-  scale = Interval(scale.upper());
+  double epsilon = (Interval(spread) / contraction.lower()).upper();
+
+  double rho = epsilon;
+  bool contained = false;
+  for (int attempt = 0; attempt < 10 && !contained; attempt++) {
+    double kappa = (Interval(nonlinear_sensitivity(models, inv, rho)) /
+                    contraction.lower())
+                       .upper();
+    if (!(kappa < 1.0))
+      return models;
+    double needed =
+        (Interval(epsilon) / (Interval(1.0) - Interval(kappa)).lower()).upper();
+    if (needed <= rho)
+      contained = true;
+    else
+      rho = needed * 1.1;
+  }
+  if (!contained)
+    return models;
+  Interval scale((Interval(1.0) + Interval(rho)).upper());
 
   vector<Model> result;
   result.reserve(n);
   for (size_t i = 0; i < n; i++) {
     vector<pair<Monomial, Interval>> terms;
     for (const auto &[m, c] : models[i].polynomial())
-      terms.emplace_back(m, total_degree(m) == 1 ? c * scale : c);
+      terms.emplace_back(m, c * Interval::pow(scale, total_degree(m)));
     Multivariate p =
         Multivariate(n, terms) + Multivariate::constant(n, Interval(mid[i]));
     result.emplace_back(p, Interval(0.0), models[i].domain(),
