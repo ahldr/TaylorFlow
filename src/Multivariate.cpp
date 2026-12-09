@@ -323,6 +323,19 @@ Multivariate Multivariate::append_variable() const {
   return result;
 }
 
+Multivariate Multivariate::drop_variable() const {
+  if (m_variables == 0)
+    throw out_of_range("no variable to drop");
+  Multivariate result = Multivariate(m_variables - 1);
+  for (const auto &[m, c] : m_terms) {
+    if (m.back() != 0)
+      throw invalid_argument("dropped variable must not occur");
+    Monomial reduced(m.begin(), m.end() - 1);
+    result.add_term(reduced, c);
+  }
+  return result;
+}
+
 void Multivariate::print() const { cout << sprint() << endl; }
 
 string Multivariate::sprint() const {

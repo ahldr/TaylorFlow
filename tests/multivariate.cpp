@@ -276,3 +276,11 @@ TEST_CASE("Test multivariate append variable", "[multivariate]") {
   REQUIRE(zero.variables() == 1);
   REQUIRE(zero.terms() == 0);
 }
+
+TEST_CASE("Test multivariate drop variable", "[multivariate]") {
+  Multivariate p = Multivariate::parse("1 + 2*x - x*y^2", {"x", "y"});
+  REQUIRE_THAT(p.append_variable().drop_variable(), Eq(p));
+  REQUIRE_THROWS_AS(Multivariate::parse("x*t", {"x", "t"}).drop_variable(),
+                    invalid_argument);
+  REQUIRE_THROWS_AS(Multivariate(0).drop_variable(), out_of_range);
+}
