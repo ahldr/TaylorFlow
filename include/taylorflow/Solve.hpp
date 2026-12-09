@@ -4,6 +4,7 @@
 #include "taylorflow/Flowpipe.hpp"
 #include "taylorflow/Interval.hpp"
 #include "taylorflow/Settings.hpp"
+#include "taylorflow/ShrinkWrap.hpp"
 #include "taylorflow/Step.hpp"
 #include "taylorflow/TaylorModel.hpp"
 #include "taylorflow/VectorField.hpp"
@@ -53,6 +54,8 @@ Flowpipe solve(const F &f, const std::vector<Model> &initial, double horizon,
     current.clear();
     for (const Model &m : result.models)
       current.push_back(m.evaluate_last(Interval(h)));
+    if (settings.shrink_wrap)
+      current = shrink_wrap(current);
     t = next;
   }
   return flowpipe;

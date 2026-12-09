@@ -9,6 +9,7 @@ struct Settings {
   unsigned int order = 4;
   double abstol = 1e-10;
   size_t max_steps = 2000;
+  bool shrink_wrap = true;
 
   void validate() const;
 };

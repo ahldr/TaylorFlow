@@ -37,7 +37,9 @@ TEST_CASE("Test solve encloses exponential decay", "[solve]") {
 
   const ReachSet &last = flowpipe.back();
   Interval end =
-      last.models[0].evaluate_last(Interval(last.time.width())).bound();
+      last.models[0]
+          .evaluate_last(Interval(last.models[0].domain().back().upper()))
+          .bound();
   REQUIRE(end.contains(Interval(0.9 * exp(-1.0), 1.1 * exp(-1.0))));
   REQUIRE(end.width() < 0.2 * exp(-1.0) + 1e-4);
 }
