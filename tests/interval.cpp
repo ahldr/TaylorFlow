@@ -141,6 +141,76 @@ TEST_CASE("Test interval scalar division outward rounding", "[interval]") {
   REQUIRE(quotient.lower() < quotient.upper());
 }
 
+TEST_CASE("Test interval division", "[interval]") {
+  REQUIRE_THAT(Interval(1.0, 2.0) / Interval(4.0, 8.0),
+               Eq(Interval(0.125, 0.5)));
+  REQUIRE_THAT(Interval(-1.0, 2.0) / Interval(-4.0, -2.0),
+               Eq(Interval(-1.0, 0.5)));
+
+  Interval third = Interval(1.0) / Interval(3.0);
+  REQUIRE(third.lower() < third.upper());
+
+  Interval i1(1.0, 2.0);
+  i1 /= Interval(-2.0, -1.0);
+  REQUIRE_THAT(i1, Eq(Interval(-2.0, -0.5)));
+
+  REQUIRE_THROWS_AS(Interval(1.0) / Interval(-1.0, 1.0), domain_error);
+  REQUIRE_THROWS_AS(Interval(1.0) / Interval(0.0, 1.0), domain_error);
+}
+
+TEST_CASE("Test interval pi encloses pi", "[interval]") {
+  Interval pi = Interval::pi();
+  REQUIRE(pi.lower() < pi.upper());
+  REQUIRE(pi.lower() <= 3.14159265358979323846);
+  REQUIRE(3.14159265358979323846 <= pi.upper());
+  REQUIRE(pi.width() < 1e-15);
+}
+
+TEST_CASE("Test interval square and square root", "[interval]") {
+  REQUIRE_THAT(sqr(Interval(-1.0, 2.0)), Eq(Interval(0.0, 4.0)));
+  REQUIRE_THAT(sqrt(Interval(4.0, 9.0)), Eq(Interval(2.0, 3.0)));
+  REQUIRE(sqrt(Interval(4.0)) == Interval(2.0));
+
+  Interval root = sqrt(Interval(2.0));
+  REQUIRE(root.lower() < root.upper());
+  REQUIRE(root.lower() * root.lower() <= 2.0);
+  REQUIRE(2.0 <= root.upper() * root.upper());
+
+  REQUIRE_THROWS_AS(sqrt(Interval(-1.0, 1.0)), domain_error);
+}
+
+TEST_CASE("Test interval sine and cosine", "[interval]") {
+  REQUIRE_THAT(sin(Interval(-1.0, 1.0)),
+               Eq(Interval(-std::sin(1.0), std::sin(1.0))));
+  REQUIRE_THAT(sin(Interval(0.0, 4.0)), Eq(Interval(std::sin(4.0), 1.0)));
+  REQUIRE_THAT(sin(Interval(4.0, 5.0)), Eq(Interval(-1.0, std::sin(4.0))));
+  REQUIRE_THAT(sin(Interval(0.0, 7.0)), Eq(Interval(-1.0, 1.0)));
+  REQUIRE_THAT(sin(Interval(100.0, 100.0 + 7.0)), Eq(Interval(-1.0, 1.0)));
+
+  REQUIRE_THAT(cos(Interval(-1.0, 1.0)), Eq(Interval(std::cos(1.0), 1.0)));
+  REQUIRE_THAT(cos(Interval(2.0, 4.0)), Eq(Interval(-1.0, std::cos(2.0))));
+  REQUIRE_THAT(cos(Interval(0.5, 1.0)),
+               Eq(Interval(std::cos(1.0), std::cos(0.5))));
+  REQUIRE_THAT(cos(Interval(-INFINITY, 0.0)), Eq(Interval(-1.0, 1.0)));
+
+  Interval s = sin(Interval(1.0));
+  REQUIRE(s.lower() < std::sin(1.0));
+  REQUIRE(std::sin(1.0) < s.upper());
+
+  Interval peak = sin(Interval::pi() / 2.0);
+  REQUIRE(peak.upper() == 1.0);
+  REQUIRE(peak.lower() < 1.0);
+}
+
+TEST_CASE("Test interval tangent", "[interval]") {
+  REQUIRE_THAT(tan(Interval(-1.0, 1.0)),
+               Eq(Interval(-std::tan(1.0), std::tan(1.0))));
+  REQUIRE_THAT(tan(Interval(2.0, 3.0)),
+               Eq(Interval(std::tan(2.0), std::tan(3.0))));
+  REQUIRE_THROWS_AS(tan(Interval(1.0, 2.0)), domain_error);
+  REQUIRE_THROWS_AS(tan(Interval(-2.0, -1.0)), domain_error);
+}
+
 TEST_CASE("Test interval parsing encloses decimal constants",
           "[interval][parse]") {
   Interval tenth = Interval::parse("0.1");

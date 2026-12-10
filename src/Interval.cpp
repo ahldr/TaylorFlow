@@ -4,6 +4,7 @@
 #include <cfenv>
 #include <cmath>
 #include <cstdlib>
+#include <numbers>
 #include <stdexcept>
 #include <stdio.h>
 #include <taylorflow/Interval.hpp>
@@ -130,7 +131,29 @@ Interval Interval::operator/(const double scalar) const {
                   div_up(m_upper_bound, scalar));
 };
 
+Interval Interval::operator/(const Interval &other) const {
+  if (other.contains(0.0))
+    throw domain_error("division by an interval containing zero");
+  double lower_bound, upper_bound;
+  {
+    RoundingMode mode(FE_DOWNWARD);
+    lower_bound = min({m_lower_bound / other.m_lower_bound,
+                       m_lower_bound / other.m_upper_bound,
+                       m_upper_bound / other.m_lower_bound,
+                       m_upper_bound / other.m_upper_bound});
+  }
+  {
+    RoundingMode mode(FE_UPWARD);
+    upper_bound = max({m_lower_bound / other.m_lower_bound,
+                       m_lower_bound / other.m_upper_bound,
+                       m_upper_bound / other.m_lower_bound,
+                       m_upper_bound / other.m_upper_bound});
+  }
+  return Interval(lower_bound, upper_bound);
+}
+
 void Interval::operator/=(const double scalar) { *this = *this / scalar; }
+void Interval::operator/=(const Interval &other) { *this = *this / other; }
 
 void Interval::operator*=(const double scalar) { *this = *this * scalar; }
 void Interval::operator*=(const Interval &other) { *this = *this * other; }
@@ -167,6 +190,68 @@ Interval Interval::pow(Interval interval, int i) {
 }
 Interval Interval::flip() const {
   return Interval(m_upper_bound, m_lower_bound);
+}
+
+Interval Interval::pi() {
+  return Interval(numbers::pi, nextafter(numbers::pi, INFINITY));
+}
+
+namespace {
+
+double next_down(double x) { return nextafter(x, -INFINITY); }
+double next_up(double x) { return nextafter(x, INFINITY); }
+
+// true if x may contain offset + k * period for some integer k
+bool hits(const Interval &x, const Interval &offset, const Interval &period) {
+  double first = ceil(((Interval(x.lower()) - offset) / period).lower());
+  double last = floor(((Interval(x.upper()) - offset) / period).upper());
+  return first <= last;
+}
+
+Interval wave(const Interval &x, double at_lower, double at_upper,
+              const Interval &trough, const Interval &peak) {
+  const Interval period = Interval::pi() * 2.0;
+  double lower = hits(x, trough, period)
+                     ? -1.0
+                     : max(-1.0, next_down(min(at_lower, at_upper)));
+  double upper =
+      hits(x, peak, period) ? 1.0 : min(1.0, next_up(max(at_lower, at_upper)));
+  return Interval(lower, upper);
+}
+
+} // namespace
+
+Interval sqr(const Interval &x) { return Interval::pow(x, 2); }
+
+Interval sqrt(const Interval &x) {
+  if (x.lower() < 0.0)
+    throw domain_error("square root of an interval below zero");
+  double lower_bound, upper_bound;
+  {
+    RoundingMode mode(FE_DOWNWARD);
+    lower_bound = std::sqrt(x.lower());
+  }
+  {
+    RoundingMode mode(FE_UPWARD);
+    upper_bound = std::sqrt(x.upper());
+  }
+  return Interval(lower_bound, upper_bound);
+}
+
+Interval sin(const Interval &x) {
+  const Interval half_pi = Interval::pi() / 2.0;
+  return wave(x, std::sin(x.lower()), std::sin(x.upper()), -half_pi, half_pi);
+}
+
+Interval cos(const Interval &x) {
+  return wave(x, std::cos(x.lower()), std::cos(x.upper()), Interval::pi(),
+              Interval(0.0));
+}
+
+Interval tan(const Interval &x) {
+  if (hits(x, Interval::pi() / 2.0, Interval::pi()))
+    throw domain_error("tangent of an interval containing a pole");
+  return Interval(next_down(std::tan(x.lower())), next_up(std::tan(x.upper())));
 }
 
 Interval Interval::parse(const char *text, const char **end) {

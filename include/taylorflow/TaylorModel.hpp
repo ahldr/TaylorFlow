@@ -31,16 +31,22 @@ public:
   void operator+=(const Model &other);
   void operator-=(const Model &other);
   void operator*=(const Model &other);
+  void operator/=(const Model &other);
   void operator+=(const Interval &scalar);
   void operator-=(const Interval &scalar);
   void operator*=(const Interval &scalar);
+  void operator/=(const Interval &scalar);
   Model operator-() const;
   Model operator+(const Model &rhs) const;
   Model operator-(const Model &rhs) const;
   Model operator*(const Model &rhs) const;
+  Model operator/(const Model &rhs) const;
   Model operator+(const Interval &scalar) const;
   Model operator-(const Interval &scalar) const;
   Model operator*(const Interval &scalar) const;
+  Model operator/(const Interval &scalar) const;
+
+  Model pow(unsigned int n) const;
 
   Model append_variable(const Interval &domain) const;
   Model append_time(const Interval &domain, unsigned int order) const;
@@ -59,6 +65,13 @@ private:
 Model operator+(const Interval &lhs, const Model &rhs);
 Model operator-(const Interval &lhs, const Model &rhs);
 Model operator*(const Interval &lhs, const Model &rhs);
+Model operator/(const Interval &lhs, const Model &rhs);
+
+Model sqr(const Model &x);
+Model sqrt(const Model &x);
+Model sin(const Model &x);
+Model cos(const Model &x);
+Model tan(const Model &x);
 
 } // namespace taylorflow
 

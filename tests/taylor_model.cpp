@@ -275,3 +275,131 @@ TEST_CASE("Test taylor model append time truncates by time order",
   REQUIRE_THROWS_AS(lifted.append_time(Interval(0.0, 1.0), 3),
                     invalid_argument);
 }
+
+namespace {
+
+template <typename F>
+bool encloses(const Model &m, F f, const vector<Interval> &domain) {
+  const int steps = 5;
+  int samples = 1;
+  for (size_t i = 0; i < domain.size(); i++)
+    samples *= steps;
+  for (int i = 0; i < samples; i++) {
+    vector<Interval> point;
+    vector<double> values;
+    for (int index = i; const Interval &d : domain) {
+      double v =
+          d.lower() + (d.upper() - d.lower()) * (index % steps) / (steps - 1.0);
+      index /= steps;
+      point.push_back(Interval(v));
+      values.push_back(v);
+    }
+    if (!(m.polynomial().evaluate(point) + m.remainder())
+             .contains(Interval(f(values))))
+      return false;
+  }
+  return true;
+}
+
+} // namespace
+
+TEST_CASE("Test taylor model sine and cosine", "[taylormodel]") {
+  Model x = variable(0, 5);
+  Model s = sin(x);
+  REQUIRE_THAT(s.polynomial(), Eq(Multivariate(3, {{{1, 0, 0}, 1.0},
+                                                   {{3, 0, 0}, -1.0 / 6.0},
+                                                   {{5, 0, 0}, 1.0 / 120.0}})));
+  REQUIRE(s.remainder().width() < 3e-3);
+  REQUIRE(encloses(s, [](auto v) { return std::sin(v[0]); }, box));
+
+  Model c = cos(x);
+  REQUIRE_THAT(c.polynomial(), Eq(Multivariate(3, {{{0, 0, 0}, 1.0},
+                                                   {{2, 0, 0}, -0.5},
+                                                   {{4, 0, 0}, 1.0 / 24.0}})));
+  REQUIRE(c.remainder().width() < 3e-3);
+  REQUIRE(encloses(c, [](auto v) { return std::cos(v[0]); }, box));
+
+  Model shifted = sin(x * 0.5 + variable(1, 5) + Interval(1.0, 1.1));
+  REQUIRE(encloses(
+      shifted, [](auto v) { return std::sin(0.5 * v[0] + v[1] + 1.05); }, box));
+}
+
+TEST_CASE("Test taylor model tangent", "[taylormodel]") {
+  Model t = tan(variable(0, 6) * 0.5);
+  REQUIRE(t.remainder().width() < 1e-2);
+  REQUIRE(encloses(t, [](auto v) { return std::tan(0.5 * v[0]); }, box));
+  REQUIRE_THROWS_AS(tan(variable(0, 4) * 2.0), domain_error);
+}
+
+TEST_CASE("Test taylor model square root", "[taylormodel]") {
+  Model r = sqrt(variable(0, 3) + Interval(4.0));
+  REQUIRE_THAT(r.polynomial(), Eq(Multivariate(3, {{{0, 0, 0}, 2.0},
+                                                   {{1, 0, 0}, 0.25},
+                                                   {{2, 0, 0}, -1.0 / 64.0},
+                                                   {{3, 0, 0}, 1.0 / 512.0}})));
+  REQUIRE(encloses(r, [](auto v) { return std::sqrt(4.0 + v[0]); }, box));
+  REQUIRE_THROWS_AS(sqrt(variable(0, 3)), domain_error);
+
+  Model s = sqr(variable(0, 3) + variable(1, 3));
+  REQUIRE_THAT(s.polynomial(),
+               Eq(Multivariate::parse("x^2 + 2*x*y + y^2", {"x", "y", "z"})));
+}
+
+TEST_CASE("Test taylor model division", "[taylormodel]") {
+  Model x = variable(0, 4);
+  Model y = variable(1, 4);
+  Model q = x / (y + Interval(2.0));
+  REQUIRE(encloses(q, [](auto v) { return v[0] / (v[1] + 2.0); }, box));
+
+  Model r = 1.0 / (x + Interval(2.0));
+  REQUIRE_THAT(r.polynomial(), Eq(Multivariate(3, {{{0, 0, 0}, 0.5},
+                                                   {{1, 0, 0}, -0.25},
+                                                   {{2, 0, 0}, 0.125},
+                                                   {{3, 0, 0}, -0.0625},
+                                                   {{4, 0, 0}, 0.03125}})));
+  REQUIRE(encloses(r, [](auto v) { return 1.0 / (v[0] + 2.0); }, box));
+
+  Model half = (x + y) / Interval(2.0);
+  REQUIRE_THAT(half.polynomial(),
+               Eq(Multivariate(3, {{{1, 0, 0}, 0.5}, {{0, 1, 0}, 0.5}})));
+
+  x /= y + Interval(2.0);
+  REQUIRE_THAT(x.polynomial(), Eq(q.polynomial()));
+  REQUIRE_THAT(x.remainder(), Eq(q.remainder()));
+
+  REQUIRE_THROWS_AS(1.0 / y, domain_error);
+  REQUIRE_THROWS_AS(y / Interval(-1.0, 1.0), domain_error);
+}
+
+TEST_CASE("Test taylor model power", "[taylormodel]") {
+  Model x = variable(0, 3, Interval(-0.1, 0.1)) + variable(1, 3);
+  Model cubed = x.pow(3);
+  Model product = x * x * x;
+  REQUIRE_THAT(cubed.polynomial(), Eq(product.polynomial()));
+  REQUIRE_THAT(cubed.remainder(), Eq(product.remainder()));
+  REQUIRE_THAT(x.pow(0).polynomial(), Eq(Multivariate::constant(3, 1.0)));
+}
+
+TEST_CASE("Test taylor model elementary functions with time order",
+          "[taylormodel]") {
+  Model x = variable(0, 2).append_time(Interval(0.0, 0.5), 3);
+  Model t(Multivariate::variable(4, 3), Interval(0.0), x.domain(), x.order());
+  Model s = sin(x + t);
+  REQUIRE(s.order() == x.order());
+  REQUIRE(
+      encloses(s, [](auto v) { return std::sin(v[0] + v[3]); }, s.domain()));
+}
+
+TEST_CASE("Test vector field with elementary functions",
+          "[taylormodel][vectorfield]") {
+  auto pendulum = [](const auto &x) {
+    return vector{x[1], -sin(x[0]) / sqrt(Interval(4.0) + sqr(x[1]))};
+  };
+  STATIC_REQUIRE(VectorField<decltype(pendulum)>);
+
+  vector<Model> result = pendulum(vector{variable(0, 4), variable(1, 4)});
+  REQUIRE(encloses(
+      result[1],
+      [](auto v) { return -std::sin(v[0]) / std::sqrt(4.0 + v[1] * v[1]); },
+      box));
+}

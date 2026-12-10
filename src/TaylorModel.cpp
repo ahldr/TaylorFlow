@@ -1,4 +1,5 @@
 #include "taylorflow/Interval.hpp"
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -8,6 +9,45 @@
 using namespace std;
 
 namespace taylorflow {
+
+namespace {
+
+Interval factorial(unsigned int k) {
+  Interval result(1.0);
+  for (unsigned int i = 2; i <= k; i++)
+    result *= Interval(i);
+  return result;
+}
+
+// coefficient(x, k) encloses f^(k)(x) / k! for every point of x
+template <typename F> Model expand(const Model &x, F coefficient) {
+  const Order &order = x.order();
+  unsigned int n = order.space + (order.time_variable ? order.time : 0);
+  Interval constant = x.polynomial().coef(Monomial(x.domain().size(), 0));
+  Interval center(0.5 * (constant.lower() + constant.upper()));
+  Model delta = x - center;
+  Interval range = delta.bound();
+
+  Model result = Model::zero(x.domain(), order) + coefficient(center, n);
+  for (unsigned int k = n; k-- > 0;)
+    result = result * delta + coefficient(center, k);
+
+  Interval xi =
+      center + Interval(min(range.lower(), 0.0), max(range.upper(), 0.0));
+  Interval remainder =
+      coefficient(xi, n + 1) * Interval::pow(range, static_cast<int>(n + 1));
+  return Model(result.polynomial(), result.remainder() + remainder, x.domain(),
+               order);
+}
+
+Model reciprocal(const Model &x) {
+  return expand(x, [](const Interval &c, unsigned int k) {
+    Interval r = Interval(1.0) / Interval::pow(c, static_cast<int>(k + 1));
+    return k % 2 == 0 ? r : -r;
+  });
+}
+
+} // namespace
 
 Model::Model(Multivariate polynomial, Interval remainder,
              vector<Interval> domain, Order order)
@@ -87,6 +127,8 @@ void Model::operator*=(const Model &other) {
   truncate_inplace();
 }
 
+void Model::operator/=(const Model &other) { *this *= reciprocal(other); }
+
 void Model::operator+=(const Interval &scalar) { m_polynomial += scalar; }
 
 void Model::operator-=(const Interval &scalar) { m_polynomial -= scalar; }
@@ -94,6 +136,10 @@ void Model::operator-=(const Interval &scalar) { m_polynomial -= scalar; }
 void Model::operator*=(const Interval &scalar) {
   m_polynomial *= scalar;
   m_remainder *= scalar;
+}
+
+void Model::operator/=(const Interval &scalar) {
+  *this *= Interval(1.0) / scalar;
 }
 
 Model Model::operator-() const {
@@ -121,6 +167,12 @@ Model Model::operator*(const Model &rhs) const {
   return result;
 }
 
+Model Model::operator/(const Model &rhs) const {
+  Model result(*this);
+  result /= rhs;
+  return result;
+}
+
 Model Model::operator+(const Interval &scalar) const {
   Model result(*this);
   result += scalar;
@@ -136,6 +188,19 @@ Model Model::operator-(const Interval &scalar) const {
 Model Model::operator*(const Interval &scalar) const {
   Model result(*this);
   result *= scalar;
+  return result;
+}
+
+Model Model::operator/(const Interval &scalar) const {
+  Model result(*this);
+  result /= scalar;
+  return result;
+}
+
+Model Model::pow(unsigned int n) const {
+  Model result = zero(m_domain, m_order) + Interval(1.0);
+  for (unsigned int i = 0; i < n; i++)
+    result *= *this;
   return result;
 }
 
@@ -174,5 +239,36 @@ Model operator+(const Interval &lhs, const Model &rhs) { return rhs + lhs; }
 Model operator-(const Interval &lhs, const Model &rhs) { return -rhs + lhs; }
 
 Model operator*(const Interval &lhs, const Model &rhs) { return rhs * lhs; }
+
+Model operator/(const Interval &lhs, const Model &rhs) {
+  return reciprocal(rhs) * lhs;
+}
+
+Model sqr(const Model &x) { return x * x; }
+
+Model sqrt(const Model &x) {
+  return expand(x, [](const Interval &c, unsigned int k) {
+    Interval binomial(1.0);
+    for (unsigned int j = 0; j < k; j++)
+      binomial = binomial * Interval(0.5 - j) / Interval(j + 1.0);
+    return binomial * sqrt(c) / Interval::pow(c, static_cast<int>(k));
+  });
+}
+
+Model sin(const Model &x) {
+  return expand(x, [](const Interval &c, unsigned int k) {
+    Interval derivative = k % 2 == 0 ? sin(c) : cos(c);
+    return (k % 4 < 2 ? derivative : -derivative) / factorial(k);
+  });
+}
+
+Model cos(const Model &x) {
+  return expand(x, [](const Interval &c, unsigned int k) {
+    Interval derivative = k % 2 == 0 ? cos(c) : sin(c);
+    return (k % 4 == 0 || k % 4 == 3 ? derivative : -derivative) / factorial(k);
+  });
+}
+
+Model tan(const Model &x) { return sin(x) / cos(x); }
 
 } // namespace taylorflow

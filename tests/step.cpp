@@ -45,6 +45,22 @@ TEST_CASE("Test validated step refines remainder", "[step]") {
           coarse.models[0].remainder().width());
 }
 
+TEST_CASE("Test validated step encloses square root growth", "[step]") {
+  auto growth = [](const auto &x) { return vector{sqrt(x[0])}; };
+  const double h = 0.1;
+  Step step = validated_step(growth, initial(h, 4), 1, 4);
+  REQUIRE(step.validated);
+
+  const Model &x = step.models[0];
+  REQUIRE(x.remainder().width() < 1e-5);
+  for (double a : {-1.0, 0.0, 1.0})
+    for (double t : {0.0, 0.05, 0.1}) {
+      Interval p = x.polynomial().evaluate({Interval(a), Interval(t)});
+      double root = std::sqrt(1.0 + 0.1 * a) + t / 2.0;
+      REQUIRE((p + x.remainder()).contains(Interval(root * root)));
+    }
+}
+
 TEST_CASE("Test validated step rejects too long step", "[step]") {
   Step step = validated_step(exponential_decay, initial(1.5, 4), 1, 4);
   REQUIRE_FALSE(step.validated);

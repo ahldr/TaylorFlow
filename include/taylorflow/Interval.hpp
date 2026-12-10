@@ -28,12 +28,14 @@ public:
   Interval operator*(const Interval &other) const;
   Interval operator*(const double scalar) const;
   Interval operator/(const double scalar) const;
+  Interval operator/(const Interval &other) const;
 
   void operator*=(const double scalar);
   void operator*=(const Interval &other);
   void operator+=(const Interval &other);
   void operator-=(const Interval &other);
   void operator/=(const double scalar);
+  void operator/=(const Interval &other);
 
   Interval extend(t_coef error) const;
   void extendInPlace(t_coef error);
@@ -51,6 +53,7 @@ public:
   static Interval parse(const char *text, const char **end);
   static Interval parse(const std::string &text);
   static Interval identity;
+  static Interval pi();
 
   void print() const;
   std::string str() const;
@@ -58,6 +61,12 @@ public:
 private:
   double m_lower_bound, m_upper_bound;
 };
+
+Interval sqr(const Interval &x);
+Interval sqrt(const Interval &x);
+Interval sin(const Interval &x);
+Interval cos(const Interval &x);
+Interval tan(const Interval &x);
 
 // hack to allow parsing constants as quoted values for precision
 Interval operator""_iv(const char *text);
