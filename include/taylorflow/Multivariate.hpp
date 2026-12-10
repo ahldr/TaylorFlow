@@ -1,7 +1,8 @@
 #ifndef TAYLORFLOW_MULTIVARIATE_H_
 #define TAYLORFLOW_MULTIVARIATE_H_
 
-#include "Interval.hpp"
+#include <taylorflow/Interval.hpp>
+
 #include <cstddef>
 #include <map>
 #include <optional>
@@ -36,15 +37,12 @@ class Multivariate {
 public:
   using Terms = std::map<Monomial, Interval, GradedLex>;
 
-  explicit Multivariate(size_t variables) : m_variables(variables) {};
-  explicit Multivariate(
-      size_t variables,
-      const std::vector<std::pair<Monomial, Interval>> &terms);
+  explicit Multivariate(size_t variables) : m_variables(variables) {}
+  explicit Multivariate(size_t variables, const std::vector<std::pair<Monomial, Interval>> &terms);
 
   static Multivariate constant(size_t variables, const Interval &value);
   static Multivariate variable(size_t variables, size_t index);
-  static Multivariate parse(const std::string &text,
-                            const std::vector<std::string> &names);
+  static Multivariate parse(const std::string &text, const std::vector<std::string> &names);
 
   bool operator==(const Multivariate &other) const = default;
 

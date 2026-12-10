@@ -1,7 +1,8 @@
 #ifndef TAYLORFLOW_SHRINKWRAP_H_
 #define TAYLORFLOW_SHRINKWRAP_H_
 
-#include "taylorflow/TaylorModel.hpp"
+#include <taylorflow/TaylorModel.hpp>
+
 #include <vector>
 
 namespace taylorflow {

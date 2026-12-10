@@ -1,8 +1,9 @@
 #ifndef TAYLORFLOW_TAYLORMODEL_H_
 #define TAYLORFLOW_TAYLORMODEL_H_
 
-#include "Interval.hpp"
-#include "Multivariate.hpp"
+#include <taylorflow/Interval.hpp>
+#include <taylorflow/Multivariate.hpp>
+
 #include <string>
 #include <vector>
 
@@ -10,8 +11,8 @@ namespace taylorflow {
 
 class Model {
 public:
-  explicit Model(Multivariate polynomial, Interval remainder,
-                 std::vector<Interval> domain, Order order);
+  explicit Model(Multivariate polynomial, Interval remainder, std::vector<Interval> domain,
+                 Order order);
 
   static Model zero(std::vector<Interval> domain, Order order);
 

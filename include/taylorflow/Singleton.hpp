@@ -1,8 +1,9 @@
 #ifndef TAYLORFLOW_SINGLETON_H_
 #define TAYLORFLOW_SINGLETON_H_
 
-#include "Hyperrectangle.hpp"
-#include "TaylorModel.hpp"
+#include <taylorflow/Hyperrectangle.hpp>
+#include <taylorflow/TaylorModel.hpp>
+
 #include <cstddef>
 #include <utility>
 #include <vector>

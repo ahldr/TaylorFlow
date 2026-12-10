@@ -45,8 +45,7 @@ private:
 
 template <typename T> class LazyValue final : public LazyNode {
 public:
-  explicit LazyValue(T value)
-      : LazyNode("input"), m_value(std::move(value)) {}
+  explicit LazyValue(T value) : LazyNode("input"), m_value(std::move(value)) {}
   explicit LazyValue(std::string label, std::function<T()> compute)
       : LazyNode(std::move(label)), m_compute(std::move(compute)) {}
 
@@ -62,11 +61,13 @@ public:
   }
 
   void set(T value) {
-    if (!is_input())
+    if (!is_input()) {
       throw std::logic_error("only input nodes can be set");
+    }
     if constexpr (std::equality_comparable<T>) {
-      if (*m_value == value)
+      if (*m_value == value) {
         return;
+      }
     }
     m_value = std::move(value);
     invalidate_dependents();
@@ -82,8 +83,7 @@ private:
 
 template <typename T> class Lazy {
 public:
-  explicit Lazy(T value)
-      : m_node(std::make_shared<LazyValue<T>>(std::move(value))) {}
+  explicit Lazy(T value) : m_node(std::make_shared<LazyValue<T>>(std::move(value))) {}
   explicit Lazy(std::shared_ptr<LazyValue<T>> node) : m_node(std::move(node)) {}
 
   const T &get() const { return m_node->get(); }
@@ -107,10 +107,9 @@ auto defer(std::string label, F compute, const Lazy<Args> &...args) {
   using T = std::remove_cvref_t<std::invoke_result_t<F &, const Args &...>>;
   auto node = std::make_shared<LazyValue<T>>(
       std::move(label),
-      std::function<T()>(
-          [compute = std::move(compute), ... nodes = args.node()]() mutable {
-            return compute(nodes->get()...);
-          }));
+      std::function<T()>([compute = std::move(compute), ... nodes = args.node()]() mutable {
+        return compute(nodes->get()...);
+      }));
   node->attach({args.node()...});
   return Lazy<T>(std::move(node));
 }

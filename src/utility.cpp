@@ -1,8 +1,10 @@
 #include "utility.hpp"
-#include <cmath>
+
 #include <taylorflow/Interval.hpp>
 #include <taylorflow/Multivariate.hpp>
 #include <taylorflow/Polynomial.hpp>
+
+#include <cmath>
 
 namespace taylorflow {
 

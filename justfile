@@ -31,6 +31,14 @@ sanitize:
 clean:
     rm -rf build
 
+# check formatting with clang-format
+lint:
+    git ls-files '*.c' '*.cpp' '*.h' '*.hpp' | xargs clang-format --dry-run --Werror
+
+# apply clang-format in place
+format:
+    git ls-files '*.c' '*.cpp' '*.h' '*.hpp' | xargs clang-format -i
+
 # apply clang-tidy suggestions in place
 fix: configure
     find src tests -name '*.cpp' -print0 | xargs -0 clang-tidy-unwrapped -p build --fix --fix-errors --quiet --extra-arg-before=-resource-dir=$(/usr/bin/clang -print-resource-dir) --extra-arg-before=-isysroot$(xcrun --show-sdk-path)

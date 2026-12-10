@@ -1,7 +1,8 @@
 #ifndef TAYLORFLOW_POLYNOMIAL_H_
 #define TAYLORFLOW_POLYNOMIAL_H_
 
-#include "Interval.hpp"
+#include <taylorflow/Interval.hpp>
+
 #include <string>
 #include <utility>
 #include <vector>
@@ -10,10 +11,9 @@ namespace taylorflow {
 
 class Polynomial {
 public:
-  explicit Polynomial() {};
+  explicit Polynomial() = default;
   explicit Polynomial(const std::vector<double> &coeffs);
-  explicit Polynomial(const std::vector<Interval> &coeffs)
-      : m_coefficients(std::move(coeffs)) {};
+  explicit Polynomial(const std::vector<Interval> &coeffs) : m_coefficients(coeffs) {}
   explicit Polynomial(const std::vector<std::pair<double, double>> &coeffs);
 
   Interval evaluate(double point) const;

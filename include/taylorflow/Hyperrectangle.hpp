@@ -1,8 +1,9 @@
 #ifndef TAYLORFLOW_HYPERRECTANGLE_H_
 #define TAYLORFLOW_HYPERRECTANGLE_H_
 
-#include "Interval.hpp"
-#include "TaylorModel.hpp"
+#include <taylorflow/Interval.hpp>
+#include <taylorflow/TaylorModel.hpp>
+
 #include <cstddef>
 #include <vector>
 

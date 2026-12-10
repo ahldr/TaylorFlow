@@ -1,6 +1,8 @@
-#include "taylorflow/Interval.hpp"
-#include <stdexcept>
 #include <taylorflow/Flowpipe.hpp>
+
+#include <taylorflow/Interval.hpp>
+
+#include <stdexcept>
 #include <utility>
 using namespace std;
 

@@ -1,9 +1,13 @@
+#include <taylorflow/Lazy.hpp>
+
 #include "matchers.hpp"
+
+#include <taylorflow/Multivariate.hpp>
+
 #include <catch2/catch_test_macros.hpp>
+
 #include <memory>
 #include <stdexcept>
-#include <taylorflow/Lazy.hpp>
-#include <taylorflow/Multivariate.hpp>
 
 using namespace std;
 using namespace taylorflow;
@@ -43,8 +47,9 @@ TEST_CASE("Test lazy set invalidates every dependent", "[lazy]") {
 TEST_CASE("Test lazy set invalidates long chains", "[lazy]") {
   Lazy<Interval> a(Interval(0.0));
   Lazy<Interval> x = a;
-  for (int i = 0; i < 100; i++)
+  for (int i = 0; i < 100; i++) {
     x = x + 1.0;
+  }
   REQUIRE_THAT(x.get(), Eq(Interval(100.0)));
 
   a.set(Interval(1.0));
@@ -73,10 +78,7 @@ TEST_CASE("Test lazy defer mixes value types", "[lazy]") {
   auto q = 2.0 * p * p + Interval(1.0);
   auto value = defer(
       "evaluate",
-      [](const Multivariate &poly, const Interval &point) {
-        return poly.evaluate({point});
-      },
-      q, x);
+      [](const Multivariate &poly, const Interval &point) { return poly.evaluate({point}); }, q, x);
   REQUIRE_THAT(value.get(), Eq(Interval(1.0, 9.0)));
 
   x.set(Interval(-1.0, 0.0));

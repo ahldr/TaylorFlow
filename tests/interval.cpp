@@ -1,8 +1,11 @@
+#include <taylorflow/Interval.hpp>
+
 #include "matchers.hpp"
+
 #include <catch2/catch_test_macros.hpp>
+
 #include <cmath>
 #include <stdexcept>
-#include <taylorflow/Interval.hpp>
 
 using namespace std;
 using namespace taylorflow;
@@ -78,8 +81,7 @@ TEST_CASE("Test interval equality, width and containment", "[interval]") {
 
 TEST_CASE("Test interval powers", "[interval]") {
   REQUIRE_THAT(Interval::pow(Interval(-1.0, 2.0), 0), Eq(Interval(1.0)));
-  REQUIRE_THAT(Interval::pow(Interval(-1.0, 2.0), 1),
-               Eq(Interval(-1.0, 2.0)));
+  REQUIRE_THAT(Interval::pow(Interval(-1.0, 2.0), 1), Eq(Interval(-1.0, 2.0)));
   REQUIRE_THAT(Interval::pow(Interval(-1.0, 2.0), 2), Eq(Interval(0.0, 4.0)));
   REQUIRE_THAT(Interval::pow(Interval(-3.0, -1.0), 2), Eq(Interval(1.0, 9.0)));
   REQUIRE_THAT(Interval::pow(Interval(1.0, 2.0), 3), Eq(Interval(1.0, 8.0)));
@@ -142,10 +144,8 @@ TEST_CASE("Test interval scalar division outward rounding", "[interval]") {
 }
 
 TEST_CASE("Test interval division", "[interval]") {
-  REQUIRE_THAT(Interval(1.0, 2.0) / Interval(4.0, 8.0),
-               Eq(Interval(0.125, 0.5)));
-  REQUIRE_THAT(Interval(-1.0, 2.0) / Interval(-4.0, -2.0),
-               Eq(Interval(-1.0, 0.5)));
+  REQUIRE_THAT(Interval(1.0, 2.0) / Interval(4.0, 8.0), Eq(Interval(0.125, 0.5)));
+  REQUIRE_THAT(Interval(-1.0, 2.0) / Interval(-4.0, -2.0), Eq(Interval(-1.0, 0.5)));
 
   Interval third = Interval(1.0) / Interval(3.0);
   REQUIRE(third.lower() < third.upper());
@@ -180,8 +180,7 @@ TEST_CASE("Test interval square and square root", "[interval]") {
 }
 
 TEST_CASE("Test interval sine and cosine", "[interval]") {
-  REQUIRE_THAT(sin(Interval(-1.0, 1.0)),
-               Eq(Interval(-std::sin(1.0), std::sin(1.0))));
+  REQUIRE_THAT(sin(Interval(-1.0, 1.0)), Eq(Interval(-std::sin(1.0), std::sin(1.0))));
   REQUIRE_THAT(sin(Interval(0.0, 4.0)), Eq(Interval(std::sin(4.0), 1.0)));
   REQUIRE_THAT(sin(Interval(4.0, 5.0)), Eq(Interval(-1.0, std::sin(4.0))));
   REQUIRE_THAT(sin(Interval(0.0, 7.0)), Eq(Interval(-1.0, 1.0)));
@@ -189,8 +188,7 @@ TEST_CASE("Test interval sine and cosine", "[interval]") {
 
   REQUIRE_THAT(cos(Interval(-1.0, 1.0)), Eq(Interval(std::cos(1.0), 1.0)));
   REQUIRE_THAT(cos(Interval(2.0, 4.0)), Eq(Interval(-1.0, std::cos(2.0))));
-  REQUIRE_THAT(cos(Interval(0.5, 1.0)),
-               Eq(Interval(std::cos(1.0), std::cos(0.5))));
+  REQUIRE_THAT(cos(Interval(0.5, 1.0)), Eq(Interval(std::cos(1.0), std::cos(0.5))));
   REQUIRE_THAT(cos(Interval(-INFINITY, 0.0)), Eq(Interval(-1.0, 1.0)));
 
   Interval s = sin(Interval(1.0));
@@ -203,16 +201,13 @@ TEST_CASE("Test interval sine and cosine", "[interval]") {
 }
 
 TEST_CASE("Test interval tangent", "[interval]") {
-  REQUIRE_THAT(tan(Interval(-1.0, 1.0)),
-               Eq(Interval(-std::tan(1.0), std::tan(1.0))));
-  REQUIRE_THAT(tan(Interval(2.0, 3.0)),
-               Eq(Interval(std::tan(2.0), std::tan(3.0))));
+  REQUIRE_THAT(tan(Interval(-1.0, 1.0)), Eq(Interval(-std::tan(1.0), std::tan(1.0))));
+  REQUIRE_THAT(tan(Interval(2.0, 3.0)), Eq(Interval(std::tan(2.0), std::tan(3.0))));
   REQUIRE_THROWS_AS(tan(Interval(1.0, 2.0)), domain_error);
   REQUIRE_THROWS_AS(tan(Interval(-2.0, -1.0)), domain_error);
 }
 
-TEST_CASE("Test interval parsing encloses decimal constants",
-          "[interval][parse]") {
+TEST_CASE("Test interval parsing encloses decimal constants", "[interval][parse]") {
   Interval tenth = Interval::parse("0.1");
   REQUIRE(tenth.lower() == nextafter(0.1, 0.0));
   REQUIRE(tenth.upper() == nextafter(0.1, 1.0));

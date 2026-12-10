@@ -1,7 +1,8 @@
 #ifndef TAYLORFLOW_INTERVAL_H_
 #define TAYLORFLOW_INTERVAL_H_
 
-#include "Types.h"
+#include <taylorflow/Types.h>
+
 #include <cmath>
 #include <limits>
 #include <string>
@@ -14,11 +15,11 @@ public:
   Interval(double single_bound) {
     this->m_lower_bound = single_bound;
     this->m_upper_bound = single_bound;
-  };
+  }
   explicit Interval(double lower_bound, double upper_bound)
-      : m_lower_bound(lower_bound), m_upper_bound(upper_bound) {};
+      : m_lower_bound(lower_bound), m_upper_bound(upper_bound) {}
   explicit Interval(std::pair<double, double> interval)
-      : m_lower_bound(interval.first), m_upper_bound(interval.second) {};
+      : m_lower_bound(interval.first), m_upper_bound(interval.second) {}
   explicit Interval();
 
   Interval operator+(const Interval &other) const;

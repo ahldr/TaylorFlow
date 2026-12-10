@@ -1,4 +1,5 @@
 #include <taylorflow/Singleton.hpp>
+
 #include <vector>
 using namespace std;
 

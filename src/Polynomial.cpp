@@ -1,19 +1,20 @@
+#include <taylorflow/Polynomial.hpp>
+
 #include "utility.hpp"
+
+#include <taylorflow/Interval.hpp>
+
 #include <algorithm>
 #include <cstdio>
 #include <iostream>
 #include <iterator>
 #include <string>
-#include <taylorflow/Interval.hpp>
-#include <taylorflow/Polynomial.hpp>
 #include <utility>
 using namespace std;
 
 namespace taylorflow {
 
-Interval Polynomial::evaluate(double point) const {
-  return evaluate(Interval(point));
-}
+Interval Polynomial::evaluate(double point) const { return evaluate(Interval(point)); }
 
 Interval Polynomial::evaluate(Interval interval) const {
   Interval acc(0.0, 0.0);
@@ -43,11 +44,12 @@ Polynomial::Polynomial(const vector<pair<double, double>> &coeffs) {
   m_coefficients = std::move(intervals);
 }
 
-void Polynomial::print() const { cout << sprint() << endl; }
+void Polynomial::print() const { cout << sprint() << '\n'; }
 
 string Polynomial::sprint() const {
-  if (degree() == 0)
+  if (degree() == 0) {
     return "";
+  }
   string result = m_coefficients[0].str();
   for (size_t i = 1; i < degree(); i++) {
     result += " + " + m_coefficients[i].str() + " x^" + to_string(i);
@@ -102,8 +104,7 @@ void Polynomial::operator*=(const Interval &scalar) {
 }
 
 Polynomial Polynomial::operator*(const Polynomial &rhs) const {
-  vector<Interval> product_coefs(this->degree() + rhs.degree() - 1,
-                                 Interval(0));
+  vector<Interval> product_coefs(this->degree() + rhs.degree() - 1, Interval(0));
   for (size_t i = 0; i < this->degree(); i++) {
     for (size_t j = 0; j < rhs.degree(); j++) {
       product_coefs[i + j] += this->coef(i) * rhs.coef(j);
@@ -138,9 +139,7 @@ void Polynomial::operator*=(const Polynomial &other) {
   m_coefficients = coefficients;
 }
 
-void Polynomial::truncate_inplace(const size_t degree) {
-  m_coefficients.resize(degree + 1);
-}
+void Polynomial::truncate_inplace(const size_t degree) { m_coefficients.resize(degree + 1); }
 Polynomial Polynomial::truncate(const size_t degree) const {
   Polynomial result(*this);
   result.truncate_inplace(degree);

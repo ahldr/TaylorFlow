@@ -1,8 +1,9 @@
 #ifndef TAYLORFLOW_FLOWPIPE_H_
 #define TAYLORFLOW_FLOWPIPE_H_
 
-#include "Interval.hpp"
-#include "TaylorModel.hpp"
+#include <taylorflow/Interval.hpp>
+#include <taylorflow/TaylorModel.hpp>
+
 #include <cstddef>
 #include <vector>
 

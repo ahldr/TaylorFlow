@@ -1,7 +1,10 @@
-#include "matchers.hpp"
-#include <catch2/catch_test_macros.hpp>
-#include <cmath>
 #include <taylorflow/Polynomial.hpp>
+
+#include "matchers.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cmath>
 #include <utility>
 
 using namespace std;
@@ -42,8 +45,7 @@ TEST_CASE("Test interval-polynomial evaluation on interval", "[polynomial]") {
 }
 
 TEST_CASE("Test polynomial once-integration inplace", "[polynomial]") {
-  vector<pair<double, double>> p_coefs = {
-      {-1.0, -1.0}, {7.0, 7.0}, {10.0, 10.0}};
+  vector<pair<double, double>> p_coefs = {{-1.0, -1.0}, {7.0, 7.0}, {10.0, 10.0}};
   vector<pair<double, double>> p_int_coefs = {
       {0.0, 0.0}, {-1.0, -1.0}, {3.5, 3.5}, {3.333333, 3.333333}};
 
@@ -53,8 +55,7 @@ TEST_CASE("Test polynomial once-integration inplace", "[polynomial]") {
 }
 
 TEST_CASE("Test polynomial twice-integration inplace", "[polynomial]") {
-  vector<pair<double, double>> p_coefs = {
-      {-1.0, -1.0}, {7.0, 7.0}, {10.0, 10.0}};
+  vector<pair<double, double>> p_coefs = {{-1.0, -1.0}, {7.0, 7.0}, {10.0, 10.0}};
   vector<pair<double, double>> p_tint_coefs = {
       {0.0, 0.0}, {0.0, 0.0}, {-0.5, -0.5}, {2.333333, 2.333333}, {2.5, 2.5}};
 
@@ -64,8 +65,7 @@ TEST_CASE("Test polynomial twice-integration inplace", "[polynomial]") {
 }
 
 TEST_CASE("Test polynomial once-integretion", "[polynomial]") {
-  vector<pair<double, double>> p_coefs = {
-      {-1.0, -1.0}, {7.0, 7.0}, {10.0, 10.0}};
+  vector<pair<double, double>> p_coefs = {{-1.0, -1.0}, {7.0, 7.0}, {10.0, 10.0}};
   vector<pair<double, double>> p_int_coefs = {
       {0.0, 0.0}, {-1.0, -1.0}, {3.5, 3.5}, {3.333333, 3.333333}};
   Polynomial p_int = Polynomial(p_coefs).integrate();
@@ -73,8 +73,7 @@ TEST_CASE("Test polynomial once-integretion", "[polynomial]") {
 }
 
 TEST_CASE("Test polynomial twice-integretion", "[polynomial]") {
-  vector<pair<double, double>> p_coefs = {
-      {-1.0, -1.0}, {7.0, 7.0}, {10.0, 10.0}};
+  vector<pair<double, double>> p_coefs = {{-1.0, -1.0}, {7.0, 7.0}, {10.0, 10.0}};
   vector<pair<double, double>> p_tint_coefs = {
       {0.0, 0.0}, {0.0, 0.0}, {-0.5, -0.5}, {2.333333, 2.333333}, {2.5, 2.5}};
 
@@ -90,10 +89,8 @@ TEST_CASE("Test point polynomial composition", "[polynomial]") {
   REQUIRE_THAT(comp, Eq(expected));
 }
 
-TEST_CASE("Test polynomial truncation keeps degree + 1 coefficients",
-          "[polynomial]") {
-  vector<pair<double, double>> p_coefs = {
-      {1.0, 1.0}, {2.0, 2.0}, {3.0, 3.0}, {4.0, 4.0}};
+TEST_CASE("Test polynomial truncation keeps degree + 1 coefficients", "[polynomial]") {
+  vector<pair<double, double>> p_coefs = {{1.0, 1.0}, {2.0, 2.0}, {3.0, 3.0}, {4.0, 4.0}};
   vector<pair<double, double>> p_trunc_coefs = {{1.0, 1.0}, {2.0, 2.0}};
 
   Polynomial p(p_coefs);
@@ -107,8 +104,7 @@ TEST_CASE("Test polynomial truncation keeps degree + 1 coefficients",
   REQUIRE_THAT(p, Eq(Polynomial(p_trunc_coefs)));
 }
 
-TEST_CASE("Test polynomial evaluation at point outward rounding",
-          "[polynomial]") {
+TEST_CASE("Test polynomial evaluation at point outward rounding", "[polynomial]") {
   Polynomial p(vector<Interval>{0.0, 0.0, 1.0});
   Interval result = p.evaluate(nextafter(1.0, 2.0));
   REQUIRE(result.lower() < result.upper());

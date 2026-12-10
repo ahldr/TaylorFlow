@@ -1,11 +1,14 @@
 #include "matchers.hpp"
-#include <catch2/catch_test_macros.hpp>
-#include <stdexcept>
-#include <string>
+
 #include <taylorflow/Integrator.hpp>
 #include <taylorflow/LazyModel.hpp>
 #include <taylorflow/TaylorModel.hpp>
 #include <taylorflow/VectorField.hpp>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 using namespace std;
@@ -13,11 +16,9 @@ using namespace taylorflow;
 
 namespace {
 
-const vector<Interval> box{Interval(-1.0, 1.0), Interval(-1.0, 1.0),
-                           Interval(0.0, 0.5)};
+const vector<Interval> box{Interval(-1.0, 1.0), Interval(-1.0, 1.0), Interval(0.0, 0.5)};
 
-Model variable(size_t index, unsigned int order,
-               Interval remainder = Interval(0.0)) {
+Model variable(size_t index, unsigned int order, Interval remainder = Interval(0.0)) {
   return Model(Multivariate::variable(3, index), remainder, box, order);
 }
 
@@ -29,8 +30,7 @@ void require_same(const LazyModel &lazy, const Model &eager) {
 auto robertson = [](const auto &x) {
   const Interval alpha = 0.4_iv, beta = 1e4_iv, gamma = 3e7_iv;
   return vector{-alpha * x[0] + beta * x[1] * x[2],
-                alpha * x[0] - beta * x[1] * x[2] - gamma * x[1] * x[1],
-                gamma * x[1] * x[1]};
+                alpha * x[0] - beta * x[1] * x[2] - gamma * x[1] * x[1], gamma * x[1] * x[1]};
 };
 
 auto lotka_volterra = [](const auto &x) {
@@ -39,8 +39,7 @@ auto lotka_volterra = [](const auto &x) {
 
 } // namespace
 
-TEST_CASE("Test lazy taylor model matches eager arithmetic",
-          "[lazymodel]") {
+TEST_CASE("Test lazy taylor model matches eager arithmetic", "[lazymodel]") {
   Model x = variable(0, 3, Interval(-0.1, 0.1));
   Model y = variable(1, 3, Interval(0.0, 0.2));
   Model t = variable(2, 3);
@@ -70,18 +69,15 @@ TEST_CASE("Test lazy taylor model compound operators", "[lazymodel]") {
   require_same(lazy, (x * y + x - 1.0) * 2.0);
 }
 
-TEST_CASE("Test lazy taylor model rejects mismatched models",
-          "[lazymodel]") {
+TEST_CASE("Test lazy taylor model rejects mismatched models", "[lazymodel]") {
   LazyModel x(variable(0, 2));
   REQUIRE_THROWS_AS(x + LazyModel(variable(1, 3)), invalid_argument);
   REQUIRE_THROWS_AS(x.integrate(3), out_of_range);
-  LazyModel shifted(Model(Multivariate::variable(1, 0), Interval(0.0),
-                          {Interval(1.0, 2.0)}, 2));
+  LazyModel shifted(Model(Multivariate::variable(1, 0), Interval(0.0), {Interval(1.0, 2.0)}, 2));
   REQUIRE_THROWS_AS(shifted.integrate(0), invalid_argument);
 }
 
-TEST_CASE("Test vector field on lazy taylor models",
-          "[lazymodel][vectorfield]") {
+TEST_CASE("Test vector field on lazy taylor models", "[lazymodel][vectorfield]") {
   STATIC_REQUIRE(VectorField<decltype(robertson), LazyModel>);
   for (unsigned int order : {1u, 2u}) {
     vector<Model> eager;
@@ -92,13 +88,13 @@ TEST_CASE("Test vector field on lazy taylor models",
     }
     vector<Model> expected = robertson(eager);
     vector<LazyModel> result = robertson(lazy);
-    for (size_t i = 0; i < 3; i++)
+    for (size_t i = 0; i < 3; i++) {
       require_same(result[i], expected[i]);
+    }
   }
 }
 
-TEST_CASE("Test changing a remainder only recomputes remainder nodes",
-          "[lazymodel]") {
+TEST_CASE("Test changing a remainder only recomputes remainder nodes", "[lazymodel]") {
   LazyModel x(variable(0, 3, Interval(-0.1, 0.1)));
   LazyModel y(variable(1, 3));
   LazyModel z = x * y * x;
@@ -113,21 +109,19 @@ TEST_CASE("Test changing a remainder only recomputes remainder nodes",
   REQUIRE(z.remainder().evaluations() - remainder_evaluations == 4);
 }
 
-TEST_CASE("Test partial picard iteration only refines remainders",
-          "[lazymodel][picard]") {
+TEST_CASE("Test partial picard iteration only refines remainders", "[lazymodel][picard]") {
   const vector<string> names{"dx", "dy", "t"};
-  const vector<Interval> domain{Interval(-1.0, 1.0), Interval(-1.0, 1.0),
-                                Interval(0.0, 0.02)};
+  const vector<Interval> domain{Interval(-1.0, 1.0), Interval(-1.0, 1.0), Interval(0.0, 0.02)};
   const unsigned int order = 4;
-  vector<Model> initial{
-      Model(Multivariate::parse("1 + 0.1*dx", names), 0.0, domain, order),
-      Model(Multivariate::parse("2 + 0.1*dy", names), 0.0, domain, order)};
+  vector<Model> initial{Model(Multivariate::parse("1 + 0.1*dx", names), 0.0, domain, order),
+                        Model(Multivariate::parse("2 + 0.1*dy", names), 0.0, domain, order)};
 
   vector<Model> current = initial;
   for (unsigned int i = 0; i <= order + 1; i++) {
     vector<Model> iterate;
-    for (const Model &m : picard(lotka_volterra, initial, current, 2))
-      iterate.push_back(Model(m.polynomial(), 0.0, domain, order));
+    for (const Model &m : picard(lotka_volterra, initial, current, 2)) {
+      iterate.emplace_back(m.polynomial(), 0.0, domain, order);
+    }
     current = iterate;
   }
 
@@ -136,31 +130,30 @@ TEST_CASE("Test partial picard iteration only refines remainders",
     lazy_initial.emplace_back(initial[i]);
     lazy_current.emplace_back(current[i]);
   }
-  vector<LazyModel> next =
-      picard(lotka_volterra, lazy_initial, lazy_current, 2);
+  vector<LazyModel> next = picard(lotka_volterra, lazy_initial, lazy_current, 2);
   auto polynomial_evaluations = [&next]() {
-    return next[0].polynomial().evaluations() +
-           next[1].polynomial().evaluations();
+    return next[0].polynomial().evaluations() + next[1].polynomial().evaluations();
   };
 
   Interval candidate(-1e-12, 1e-12);
   bool contained = false;
   size_t evaluations_after_first = 0;
   for (int attempt = 0; attempt < 60 && !contained; attempt++) {
-    for (LazyModel &m : lazy_current)
+    for (LazyModel &m : lazy_current) {
       m.remainder().set(candidate);
+    }
     contained = true;
     for (size_t i = 0; i < 2; i++) {
-      Interval excess =
-          (next[i].polynomial().get() - current[i].polynomial())
-              .evaluate(domain) +
-          next[i].remainder().get();
+      Interval excess = (next[i].polynomial().get() - current[i].polynomial()).evaluate(domain) +
+                        next[i].remainder().get();
       contained = contained && candidate.contains(excess);
     }
-    if (attempt == 0)
+    if (attempt == 0) {
       evaluations_after_first = polynomial_evaluations();
-    if (!contained)
+    }
+    if (!contained) {
       candidate = candidate * 2.0;
+    }
   }
 
   REQUIRE(contained);
@@ -168,9 +161,12 @@ TEST_CASE("Test partial picard iteration only refines remainders",
   REQUIRE(polynomial_evaluations() == evaluations_after_first);
 
   vector<Model> eager_current;
-  for (const Model &m : current)
-    eager_current.push_back(Model(m.polynomial(), candidate, domain, order));
+  eager_current.reserve(current.size());
+  for (const Model &m : current) {
+    eager_current.emplace_back(m.polynomial(), candidate, domain, order);
+  }
   vector<Model> eager_next = picard(lotka_volterra, initial, eager_current, 2);
-  for (size_t i = 0; i < 2; i++)
+  for (size_t i = 0; i < 2; i++) {
     require_same(next[i], eager_next[i]);
+  }
 }

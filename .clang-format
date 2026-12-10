@@ -1,0 +1,22 @@
+BasedOnStyle: LLVM
+IndentWidth: 2
+UseTab: Never
+BreakBeforeBraces: Attach
+ColumnLimit: 100
+InsertBraces: true
+RemoveSemicolon: true
+InsertNewlineAtEOF: true
+QualifierAlignment: Left
+IncludeBlocks: Regroup
+MainIncludeChar: Any
+IncludeCategories:
+  - Regex: '^"'
+    Priority: 1
+  - Regex: '^<taylorflow/'
+    Priority: 2
+  - Regex: '^<catch2/'
+    Priority: 3
+  - Regex: '^<'
+    Priority: 4
+Macros:
+  - 'BENCHMARK(name)=auto benchmark = [&]()'

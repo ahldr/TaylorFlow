@@ -1,6 +1,7 @@
+#include <taylorflow/Settings.hpp>
+
 #include <cassert>
 #include <stdexcept>
-#include <taylorflow/Settings.hpp>
 using namespace std;
 
 namespace taylorflow {

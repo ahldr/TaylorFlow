@@ -1,10 +1,11 @@
 #ifndef TAYLORFLOW_LAZYMODEL_H_
 #define TAYLORFLOW_LAZYMODEL_H_
 
-#include "Interval.hpp"
-#include "Lazy.hpp"
-#include "Multivariate.hpp"
-#include "TaylorModel.hpp"
+#include <taylorflow/Interval.hpp>
+#include <taylorflow/Lazy.hpp>
+#include <taylorflow/Multivariate.hpp>
+#include <taylorflow/TaylorModel.hpp>
+
 #include <vector>
 
 namespace taylorflow {
@@ -42,8 +43,7 @@ private:
                      std::vector<Interval> domain, Order order);
 
   void check_compatible(const LazyModel &other) const;
-  LazyModel truncated(const Lazy<Multivariate> &polynomial,
-                      const Lazy<Interval> &remainder) const;
+  LazyModel truncated(const Lazy<Multivariate> &polynomial, const Lazy<Interval> &remainder) const;
 
   std::vector<Interval> m_domain;
   Order m_order;

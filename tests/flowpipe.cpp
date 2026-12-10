@@ -1,8 +1,12 @@
-#include "matchers.hpp"
-#include <catch2/catch_test_macros.hpp>
-#include <stdexcept>
 #include <taylorflow/Flowpipe.hpp>
+
+#include "matchers.hpp"
+
 #include <taylorflow/Settings.hpp>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <stdexcept>
 #include <vector>
 
 using namespace std;
@@ -27,8 +31,7 @@ TEST_CASE("Test settings reject invalid values", "[settings]") {
   REQUIRE_THROWS_AS((Settings{0, 2, 1e-10, 2000}.validate()), invalid_argument);
   REQUIRE_THROWS_AS((Settings{8, 0, 1e-10, 2000}.validate()), invalid_argument);
   REQUIRE_THROWS_AS((Settings{8, 2, 0.0, 2000}.validate()), invalid_argument);
-  REQUIRE_THROWS_AS((Settings{8, 2, -1e-10, 2000}.validate()),
-                    invalid_argument);
+  REQUIRE_THROWS_AS((Settings{8, 2, -1e-10, 2000}.validate()), invalid_argument);
   REQUIRE_THROWS_AS((Settings{8, 2, 1e-10, 0}.validate()), invalid_argument);
 }
 
@@ -51,12 +54,9 @@ TEST_CASE("Test flowpipe appends contiguous reach sets", "[flowpipe]") {
 
 TEST_CASE("Test flowpipe rejects invalid reach sets", "[flowpipe]") {
   Flowpipe flowpipe;
-  REQUIRE_THROWS_AS(flowpipe.push_back(reach_set(0, 0.0, 0.1)),
-                    invalid_argument);
+  REQUIRE_THROWS_AS(flowpipe.push_back(reach_set(0, 0.0, 0.1)), invalid_argument);
   flowpipe.push_back(reach_set(2, 0.0, 0.1));
-  REQUIRE_THROWS_AS(flowpipe.push_back(reach_set(2, 0.2, 0.3)),
-                    invalid_argument);
-  REQUIRE_THROWS_AS(flowpipe.push_back(reach_set(3, 0.1, 0.2)),
-                    invalid_argument);
+  REQUIRE_THROWS_AS(flowpipe.push_back(reach_set(2, 0.2, 0.3)), invalid_argument);
+  REQUIRE_THROWS_AS(flowpipe.push_back(reach_set(3, 0.1, 0.2)), invalid_argument);
   REQUIRE(flowpipe.size() == 1);
 }

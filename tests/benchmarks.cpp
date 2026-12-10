@@ -1,8 +1,10 @@
-#include <catch2/benchmark/catch_benchmark.hpp>
-#include <catch2/catch_test_macros.hpp>
-#include <string>
 #include <taylorflow/LazyModel.hpp>
 #include <taylorflow/TaylorModel.hpp>
+
+#include <catch2/benchmark/catch_benchmark.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <string>
 #include <vector>
 
 using namespace std;
@@ -18,10 +20,8 @@ Model model(const string &text, const Interval &remainder) {
   return Model(Multivariate::parse(text, names), remainder, domain, order);
 }
 
-const Model x = model("1 + x^2 + 3*x^4 - 7*x^5 + 1475*x^6*y^2 + 3*x^7*y^3",
-                      Interval(-1.0, 1.0));
-const Model y = model("71 - 3*y^2 + 2*y^3 + 5*y^4 - 7*y^5 + 11*y^6 + 13*y^7",
-                      Interval(-0.5, 0.5));
+const Model x = model("1 + x^2 + 3*x^4 - 7*x^5 + 1475*x^6*y^2 + 3*x^7*y^3", Interval(-1.0, 1.0));
+const Model y = model("71 - 3*y^2 + 2*y^3 + 5*y^4 - 7*y^5 + 11*y^6 + 13*y^7", Interval(-0.5, 0.5));
 const Interval remainders[] = {Interval(-1.0, 1.0), Interval(-2.0, 3.0)};
 
 } // namespace
